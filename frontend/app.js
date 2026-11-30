@@ -143,13 +143,15 @@ $("skill-input").addEventListener("input", (e) => {
   const q = e.target.value.trim();
   if (!q) {
     state.suggestions = [];
+    state.active = -1;
     renderSuggestions();
     return;
   }
   searchTimer = setTimeout(async () => {
     try {
       const { ok, body } = await api(`/skills?q=${encodeURIComponent(q)}&limit=8`);
-      if (ok && $("skill-input").value.trim() === q) {
+      const input = $("skill-input");
+      if (ok && document.activeElement === input && input.value.trim() === q) {
         state.suggestions = body.matches;
         state.active = body.matches.length ? 0 : -1;
         renderSuggestions();
@@ -180,6 +182,7 @@ $("skill-input").addEventListener("keydown", (e) => {
   }
 });
 $("skill-input").addEventListener("blur", () => {
+  clearTimeout(searchTimer);
   state.suggestions = [];
   state.active = -1;
   renderSuggestions();
@@ -299,7 +302,8 @@ function renderResults(data) {
   $("low-confidence").hidden = !data.low_confidence;
   $("result-cards").replaceChildren(...data.recommendations.map(roleCard));
   $("results").hidden = false;
-  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  $("results").scrollIntoView({ behavior, block: "start" });
 }
 
 renderChips();

@@ -101,6 +101,9 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   clip-path: polygon(50% 0, 100% 60%, 50% 100%, 0 60%);
 }
 .masthead-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 8px 13px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -109,8 +112,9 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   font-size: 0.88rem;
   font-weight: 650;
   text-decoration: none;
+  white-space: nowrap;
 }
-.masthead-link span { padding-inline-start: 5px; color: var(--accent); }
+.masthead-link span { color: var(--accent); }
 .masthead-link:hover { border-color: var(--accent); }
 .hero {
   position: relative;
@@ -212,7 +216,10 @@ input[type="text"], input[type="number"] {
 }
 input::placeholder { color: var(--muted); opacity: 1; }
 input[type="text"]:hover, input[type="number"]:hover { border-color: var(--accent); }
-input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .field-hint { margin: 5px 0 0; color: var(--muted); font-size: 0.88rem; }
 .resume-field {
   display: grid;
@@ -428,3 +435,27 @@ button.primary[data-pending] { cursor: progress; }
   background: currentColor;
 }
 .model-info[data-connected] { background: var(--have-soft); color: var(--have); }
+
+@media (max-width: 480px) {
+  .masthead { min-height: 62px; }
+  .brand { gap: 7px; font-size: 1.03rem; }
+  .brand-mark { width: 30px; height: 30px; }
+  .masthead-link { padding-inline: 10px; }
+  .site-header { padding-bottom: 16px; }
+  .hero {
+    min-height: 226px;
+    padding-inline: 22px;
+  }
+  .hero-art { right: -152px; }
+  .role-head h3 { min-width: 0; }
+  .path { padding-inline: 32px 10px; }
+}
+
+@media (pointer: coarse) {
+  .chip button { width: 38px; height: 38px; }
+  .suggestions li { padding-block: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.primary { transition: none; }
+}
