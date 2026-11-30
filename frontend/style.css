@@ -178,23 +178,41 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 20px;
+  padding: clamp(18px, 4vw, 36px);
   margin-bottom: 20px;
 }
-.card h2 { margin: 0 0 16px; font-size: 1.15rem; }
+.profile-card {
+  box-shadow: var(--shadow);
+  scroll-margin-top: 16px;
+}
+.profile-heading {
+  margin-bottom: 26px;
+  padding-bottom: 21px;
+  border-bottom: 1px solid var(--line);
+}
+.profile-heading h2 {
+  margin: 0;
+  font-size: clamp(1.55rem, 3.5vw, 2.05rem);
+  line-height: 1.18;
+  letter-spacing: -0.04em;
+}
+.profile-heading p { margin: 7px 0 0; color: var(--muted); }
 
-.field { margin-bottom: 18px; }
+.field { min-width: 0; margin-bottom: 22px; }
 .field.narrow { max-width: 200px; }
-label { display: block; font-weight: 600; margin-bottom: 6px; }
+label { display: block; font-weight: 700; margin-bottom: 6px; }
 input[type="text"], input[type="number"] {
   width: 100%;
   padding: 10px 12px;
+  min-height: 46px;
   font: inherit;
   color: inherit;
-  background: var(--bg);
+  background: var(--surface-raised);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 11px;
 }
+input::placeholder { color: var(--muted); opacity: 1; }
+input[type="text"]:hover, input[type="number"]:hover { border-color: var(--accent); }
 input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .resume-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
