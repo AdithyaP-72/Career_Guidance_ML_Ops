@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "mode": "synthetic_2026_experiment",
+  "trigger": "schedule",
+  "status": "completed",
+  "decision": "eligible",
+  "decision_reason": "The required gates, evaluation comparisons and holdout veto passed.",
+  "run_key": "5ae93d01cb80a64449da2a6355cee0134cf5b84c44d8da4e0a7394ab1b816dfc",
+  "completed_at": "2026-11-30T14:03:33+00:00",
+  "drift": {
+    "status": "critical",
+    "overall_psi": 0.6339846226261235,
+    "sample_count": 2391,
+    "top_drifted": [
+      "ai_skills",
+      "cloud_skills",
+      "predicted_role",
+      "unknown_skill_rate",
+      "experience"
+    ]
+  },
+  "champion": {
+    "algorithm": "complement_nb_cal",
+    "registry_version": "1",
+    "metrics": {
+      "real_2025": {
+        "top1": 0.5655318527177089,
+        "top3": 0.8021624780829923,
+        "macro_f1": 0.5436456260707089,
+        "ece": 0.07187488282747914
+      },
+      "synthetic_eval": {
+        "top1": 0.5391666666666667,
+        "top3": 0.7979166666666667,
+        "macro_f1": 0.5200241577082786,
+        "ece": 0.04823235520030051
+      },
+      "synthetic_holdout": {
+        "top1": 0.5520833333333334,
+        "top3": 0.80875,
+        "macro_f1": 0.5452382342351455,
+        "ece": 0.05989605738452682
+      }
+    }
+  },
+  "challenger": {
+    "algorithm": "complement_nb_cal",
+    "registry_version": "2",
+    "model_size_mb": 1.956814,
+    "p95_latency_ms": 12.45,
+    "metrics": {
+      "real_2025": {
+        "top1": 0.5637784921098773,
+        "top3": 0.8004091174751607,
+        "macro_f1": 0.5385347197311371,
+        "ece": 0.07719697738793131
+      },
+      "synthetic_eval": {
+        "top1": 0.6145833333333334,
+        "top3": 0.84125,
+        "macro_f1": 0.5325422080258796,
+        "ece": 0.08021899567107989
+      },
+      "synthetic_holdout": {
+        "top1": 0.6245833333333334,
+        "top3": 0.8541666666666666,
+        "macro_f1": 0.5714065225745565,
+        "ece": 0.09487174963953487
+      },
+      "real_2019": {
+        "top1": 0.4474062329683397,
+        "top3": 0.7054451766338007,
+        "macro_f1": 0.41445765733040507,
+        "ece": 0.027712269017161104
+      }
+    }
+  },
+  "quality_gate_passed": true,
+  "workflow_run_url": "https://github.com/AdithyaP-72/Career_Guidance_ML_Ops/actions/runs/46497146735"
+}
