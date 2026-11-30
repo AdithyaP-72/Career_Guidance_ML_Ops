@@ -64,12 +64,13 @@
         <p id="skills-hint" class="field-hint">Choose a suggestion to add it to your profile.</p>
       </div>
 
-      <div class="field narrow">
-        <label for="experience">Years of experience</label>
-        <input id="experience" type="number" min="0" max="60" step="1" placeholder="e.g. 2">
+      <div class="profile-actions">
+        <div class="field experience-field">
+          <label for="experience">Years of experience <span class="label-detail">Optional</span></label>
+          <input id="experience" type="number" min="0" max="60" step="1" placeholder="e.g. 2">
+        </div>
+        <button id="analyze" class="primary" disabled>Find career matches</button>
       </div>
-
-      <button id="analyze" class="primary" disabled>Analyze</button>
       <p id="status" class="status" aria-live="polite"></p>
     </section>
 

@@ -7,7 +7,7 @@ const MAX_SKILLS = 60; // the API rejects more (schemas.py: MAX_SKILLS)
 const PREFILL_TOTAL = 15; // resume pre-fill: all Skills-section skills, topped up to this many
 const $ = (id) => document.getElementById(id);
 
-const state = { skills: [], suggestions: [], active: -1, resumeReady: false };
+const state = { skills: [], suggestions: [], active: -1, resumeReady: false, analyzing: false };
 
 // ── tiny helpers ──────────────────────────────────────────────────────────────
 
@@ -82,8 +82,12 @@ function renderChips() {
     ),
   );
   const missing = MIN_SKILLS - state.skills.length;
-  $("analyze").disabled = missing > 0;
-  $("analyze").textContent = missing > 0 ? `Add ${missing} more skill${missing > 1 ? "s" : ""}` : "Analyze";
+  const analyze = $("analyze");
+  analyze.disabled = state.analyzing || missing > 0;
+  analyze.toggleAttribute("data-pending", state.analyzing);
+  analyze.textContent = "Find career matches";
+  if (state.analyzing) analyze.textContent = "Finding career matches…";
+  else if (missing > 0) analyze.textContent = `Add ${missing} more skill${missing > 1 ? "s" : ""}`;
 }
 
 function addSkill(skill) {
@@ -217,9 +221,11 @@ $("resume").addEventListener("change", async (e) => {
 // ── analyze + results ────────────────────────────────────────────────────────
 
 $("analyze").addEventListener("click", async () => {
+  if (state.analyzing) return;
   const exp = $("experience").value;
-  setStatus("Analyzing…");
-  $("analyze").disabled = true;
+  state.analyzing = true;
+  setStatus("Finding your career matches…");
+  renderChips();
   try {
     const { ok, body } = await api("/predict", {
       method: "POST",
@@ -239,6 +245,7 @@ $("analyze").addEventListener("click", async () => {
   } catch {
     setStatus("The server didn't answer. It may be waking up; try again in a minute.", true);
   } finally {
+    state.analyzing = false;
     renderChips();
   }
 });
