@@ -116,6 +116,31 @@ def from_registry(out: Path, alias: str) -> dict:
     return finalise(out, meta)
 
 
+def write_drift_reference(out: Path, train_path: Path) -> Path:
+    """Build drift_reference.json inside the bundle so production /metrics & /drift work."""
+    import hashlib
+
+    import pandas as pd
+
+    from src.models.drift import build_reference
+
+    meta = read_json(out / "meta.json")
+    trusted = read_json(out / "trusted_types.json")
+    pipe = skops.io.load(out / "model.skops", trusted=trusted)
+    with train_path.open("rb") as file:
+        source_sha256 = hashlib.file_digest(file, "sha256").hexdigest()
+    reference = build_reference(
+        pd.read_parquet(train_path),
+        pipe,
+        model_run_id=meta.get("run_id"),
+        source_sha256=source_sha256,
+    )
+    target = out / "drift_reference.json"
+    write_json(reference, target)
+    log.info("drift reference written to %s (%d rows)", target, reference["sample_count"])
+    return target
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     src = ap.add_mutually_exclusive_group(required=True)
@@ -123,10 +148,13 @@ def main() -> None:
     src.add_argument("--from-local", action="store_true", help="use models/ from dvc pull (development)")
     ap.add_argument("--alias", default="champion")
     ap.add_argument("--out", type=Path, default=ROOT / "bundle")
+    ap.add_argument("--drift-train", type=Path, help="optional parquet to build bundle/drift_reference.json")
     args = ap.parse_args()
     if args.out.exists():
         shutil.rmtree(args.out)
     meta = from_registry(args.out, args.alias) if args.from_registry else from_local(args.out)
+    if args.drift_train:
+        write_drift_reference(args.out, args.drift_train)
     print(json.dumps(meta, indent=2))
 
 

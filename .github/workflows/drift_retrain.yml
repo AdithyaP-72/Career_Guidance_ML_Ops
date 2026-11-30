@@ -5,6 +5,8 @@ on:
   schedule:
     - cron: "27 3 * * 1"
   workflow_dispatch:
+  repository_dispatch:
+    types: [drift-critical]
 
 permissions:
   contents: write
@@ -41,7 +43,9 @@ jobs:
           uv run --no-sync dvc remote modify origin --local access_key_id "$DAGSHUB_TOKEN"
           uv run --no-sync dvc remote modify origin --local secret_access_key "$DAGSHUB_TOKEN"
           uv run --no-sync dvc pull -r origin data/processed/train.parquet data/processed/test.parquet \
-            data/processed/reference_2019.parquet models/model.joblib models/baselines/profile.joblib models/skill_vocab.json
+            data/processed/reference_2019.parquet models/model.joblib models/baselines/profile.joblib \
+            models/skill_vocab.json models/skill_profiles.json models/skill_cooccurrence.npz \
+            models/skill_courses.json models/skill_keyness.json
 
       - name: Generate reproducible partitions
         run: uv run --no-sync python -m scripts.generate_2026_drift
@@ -70,6 +74,14 @@ jobs:
           else
             echo "open_pr=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Register eligible challenger on DagsHub MLflow
+        if: steps.review.outputs.decision == 'eligible' && vars.MLFLOW_TRACKING_URI != ''
+        env:
+          MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI }}
+          MLFLOW_TRACKING_USERNAME: ${{ secrets.DAGSHUB_USERNAME }}
+          MLFLOW_TRACKING_PASSWORD: ${{ secrets.DAGSHUB_TOKEN }}
+        run: uv run --no-sync python -m scripts.register_phase3_dagshub --register-challenger
 
       - name: Create or update automated PR for human review
         id: pr

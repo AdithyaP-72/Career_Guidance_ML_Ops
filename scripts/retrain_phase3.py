@@ -552,7 +552,9 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--threshold", type=float, default=0.25, help="Minimum overall PSI triggering a candidate fit.")
     parser.add_argument("--min-samples", type=int, default=100)
-    parser.add_argument("--trigger", choices=("local", "schedule", "workflow_dispatch"), default="local")
+    parser.add_argument(
+        "--trigger", choices=("local", "schedule", "workflow_dispatch", "repository_dispatch"), default="local"
+    )
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--promote", action="store_true", help="Approve an eligible candidate in the local registry.")
     actions.add_argument("--rollback", action="store_true", help="Restore the prior experimental champion.")

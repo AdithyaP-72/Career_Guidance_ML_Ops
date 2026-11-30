@@ -51,6 +51,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     BUNDLE_DIR=/app/bundle \
+    RATE_LIMIT_ENABLED=false \
+    PHASE3_DEMO=true \
     PORT=8000
 USER app
 EXPOSE 8000
