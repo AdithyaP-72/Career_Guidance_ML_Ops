@@ -368,17 +368,34 @@ button.primary[data-pending] { cursor: progress; }
 .bar { height: 7px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 7px; }
 .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 .meter-ready .bar > span { background: var(--have); }
-.skill-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; padding: 0; list-style: none; }
-.skill-list li { padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; }
+.role-experience { margin: 0 0 17px; color: var(--muted); font-size: 0.9rem; }
+.skill-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 16px; padding: 0; list-style: none; }
+.skill-list li {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
 .skill-list.have li { background: var(--have-soft); color: var(--have); }
 .skill-list.missing li { background: var(--miss-soft); color: var(--miss); }
-.subhead { font-size: 0.9rem; font-weight: 600; margin: 8px 0 0; }
-.path { margin: 6px 0 0; padding-left: 22px; }
-.path li { margin-bottom: 4px; }
-.path .why { color: var(--muted); font-size: 0.85rem; }
-.courses { list-style: none; margin: 2px 0 6px; padding: 0; font-size: 0.85rem; }
-.courses li { margin: 2px 0; overflow-wrap: anywhere; }
-.courses a { color: var(--accent); }
+.subhead { font-size: 0.93rem; font-weight: 750; margin: 12px 0 0; }
+.path {
+  margin: 9px 0 0;
+  padding: 1px 15px 1px 38px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-raised);
+}
+.path > li { padding-block: 10px; overflow-wrap: anywhere; }
+.path > li + li { border-top: 1px solid var(--line); }
+.path > li::marker { color: var(--accent); font-weight: 750; }
+.path-skill { display: block; }
+.path .why { display: block; color: var(--muted); font-size: 0.85rem; }
+.courses { list-style: none; margin: 5px 0 0; padding: 0; font-size: 0.86rem; }
+.courses li { margin: 3px 0 0; overflow-wrap: anywhere; }
+.courses a { font-weight: 650; }
 .courses .provider { color: var(--muted); }
 .footer { padding: 8px 16px 32px; font-size: 0.85rem; }
 .footer p { margin: 4px 0; }

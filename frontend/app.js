@@ -281,14 +281,14 @@ function roleCard(r) {
       el("h3", {}, el("span", { class: "role-rank" }, r.rank), r.role),
       r.family ? el("span", { class: "family" }, r.family) : ""),
     el("div", { class: "meters" }, meter("Match confidence", r.confidence, "match"), meter("Readiness", r.readiness, "ready")),
-    exp ? el("p", { class: "muted" }, `Typical experience asked: ${exp.p25}–${exp.p75} years`) : "",
+    exp ? el("p", { class: "role-experience" }, `Typical experience: ${exp.p25}–${exp.p75} years`) : "",
     r.have.length ? [el("p", { class: "subhead" }, "Core skills you have"),
       el("ul", { class: "skill-list have" }, r.have.map((s) => el("li", {}, s)))] : "",
     r.missing.length ? [el("p", { class: "subhead" }, "Core skills you're missing"),
       el("ul", { class: "skill-list missing" }, r.missing.map((s) => el("li", {}, s)))] : "",
     r.learning_path.length ? [el("p", { class: "subhead" }, "Learn next, in this order"),
       el("ol", { class: "path" }, r.learning_path.slice(0, 5).map((step) =>
-        el("li", {}, el("strong", {}, step.skill), " ",
+        el("li", {}, el("strong", { class: "path-skill" }, step.skill),
           el("span", { class: "why" }, `asked in ${pct(step.share_of_role_postings)} of these jobs · ${trend(step.market_growth)}`),
           courseLinks(step.courses))))] : "",
   );
