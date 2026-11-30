@@ -99,6 +99,7 @@ jobs:
           else
             git commit -m "chore(retrain): review challenger (${{ steps.review.outputs.decision }})"
           fi
+          git fetch origin "$BRANCH" 2>/dev/null || true
           git push --force-with-lease origin "$BRANCH"
           TITLE="chore(retrain): human review for challenger (${{ steps.review.outputs.decision }})"
           EXISTING=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // ""')
