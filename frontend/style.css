@@ -150,24 +150,56 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   opacity: 0.95;
 }
 .hero-orbit {
+  --orbit-depth: 0.63;
+  --orbit-start: 43%;
+  --orbit-time: 12s;
+  --orbit-direction: normal;
+  --marker-color: #f9a98c;
+  --marker-size: 12px;
   position: absolute;
   inset: 8% 1%;
   border: 1px solid rgb(221 202 255 / 0.43);
   border-radius: 50%;
-  transform: rotate(-15deg) scaleY(0.63);
+  transform: rotate(-15deg) scaleY(var(--orbit-depth));
 }
-.hero-orbit::after {
-  content: "";
+.hero-orbit-inner {
+  --orbit-depth: 0.58;
+  --orbit-start: 14%;
+  --orbit-time: 16s;
+  --orbit-direction: reverse;
+  --marker-color: #a8ebff;
+  --marker-size: 8px;
+  transform: rotate(67deg) scaleY(var(--orbit-depth));
+}
+.orbit-marker {
   position: absolute;
-  inset: 17% auto auto 8%;
-  width: 15px;
-  height: 15px;
+  inset: 50% auto auto 100%;
+  width: var(--marker-size);
+  height: var(--marker-size);
   border-radius: 50%;
-  background: #f9a98c;
-  box-shadow: 0 0 20px #f9a98c;
+  background: var(--marker-color);
+  box-shadow: 0 0 15px var(--marker-color);
+  transform: translate(-50%, -50%) scaleY(calc(1 / var(--orbit-depth)));
 }
-.hero-orbit-inner { transform: rotate(67deg) scaleY(0.58); }
-.hero-orbit-inner::after { inset: auto 12% 14% auto; width: 9px; height: 9px; background: #b7ffec; box-shadow: 0 0 14px #b7ffec; }
+@supports (offset-path: ellipse(50% 50%)) {
+  .orbit-marker {
+    inset: 0 auto auto 0;
+    offset-path: ellipse(50% 50% at 50% 50%);
+    offset-distance: var(--orbit-start);
+    offset-rotate: 0deg;
+    transform: scaleY(calc(1 / var(--orbit-depth)));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orbit-marker {
+      animation: hero-orbit-lap var(--orbit-time) linear infinite var(--orbit-direction);
+    }
+  }
+}
+@keyframes hero-orbit-lap {
+  from { offset-distance: var(--orbit-start); }
+  to { offset-distance: calc(var(--orbit-start) + 100%); }
+}
 .hero-star {
   position: absolute;
   inset: 28%;
