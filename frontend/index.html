@@ -43,12 +43,13 @@
         <p>Start with your resume or add skills by hand. You can review every skill before analyzing.</p>
       </header>
 
-      <div class="field">
-        <label for="resume">Start from your resume <span class="muted">(PDF or DOCX, optional)</span></label>
-        <div class="resume-row">
-          <input id="resume" type="file" accept=".pdf,.docx">
-          <span id="resume-status" class="muted" aria-live="polite"></span>
+      <div class="field resume-field">
+        <div class="resume-copy">
+          <label for="resume">Add skills from a resume</label>
+          <p id="resume-hint" class="field-hint">PDF or DOCX. Optional.</p>
         </div>
+        <input id="resume" type="file" accept=".pdf,.docx" aria-describedby="resume-hint">
+        <p id="resume-status" class="resume-status" aria-live="polite"></p>
       </div>
 
       <div class="field">
