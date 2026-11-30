@@ -51,6 +51,7 @@ async function connect() {
       if (ok) {
         $("model-info").textContent =
           `Model: ${body.model} · version ${body.version} · ${body.algorithm ?? "unknown algorithm"}`;
+        $("model-info").setAttribute("data-connected", "");
         state.resumeReady = Boolean(body.features?.resume_upload);
         if (!state.resumeReady) {
           $("resume").disabled = true;

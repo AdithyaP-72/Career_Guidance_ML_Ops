@@ -397,5 +397,34 @@ button.primary[data-pending] { cursor: progress; }
 .courses li { margin: 3px 0 0; overflow-wrap: anywhere; }
 .courses a { font-weight: 650; }
 .courses .provider { color: var(--muted); }
-.footer { padding: 8px 16px 32px; font-size: 0.85rem; }
-.footer p { margin: 4px 0; }
+.footer { padding-block: 8px 36px; font-size: 0.85rem; }
+.footer-content {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px 24px;
+  padding-block: 17px 0;
+  border-top: 1px solid var(--line);
+}
+.footer-content p { margin: 3px 0; }
+.footer-title { color: var(--ink); font-weight: 750; }
+.model-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 11px;
+  background: var(--surface-raised);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.model-info::before {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.model-info[data-connected] { background: var(--have-soft); color: var(--have); }
