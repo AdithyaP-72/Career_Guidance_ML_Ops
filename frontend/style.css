@@ -254,27 +254,35 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 }
 
 .combo { position: relative; }
+.label-detail {
+  margin-inline-start: 5px;
+  color: var(--muted);
+  font-size: 0.83rem;
+  font-weight: 500;
+}
 .suggestions {
   position: absolute; z-index: 10; left: 0; right: 0; top: 100%;
-  margin: 4px 0 0; padding: 4px; list-style: none;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  margin: 6px 0 0; padding: 6px; list-style: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow);
   max-height: 260px; overflow-y: auto;
 }
-.suggestions li { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.suggestions li { padding: 9px 12px; border-radius: 7px; cursor: pointer; overflow-wrap: anywhere; }
 .suggestions li[aria-selected="true"], .suggestions li:hover { background: var(--accent-soft); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chips:empty { display: none; }
 .chip {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 3px 4px 3px 10px; border-radius: 999px;
-  background: var(--accent-soft); font-size: 0.9rem;
+  display: inline-flex; align-items: center; gap: 5px;
+  max-width: 100%; overflow-wrap: anywhere;
+  padding: 3px 5px 3px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: 0.9rem; font-weight: 650;
 }
 .chip button {
   border: 0; background: transparent; color: inherit; cursor: pointer;
-  font-size: 1rem; line-height: 1; padding: 2px 6px; border-radius: 999px;
+  flex: none; width: 30px; height: 30px; font-size: 1.1rem; line-height: 1; border-radius: 999px;
 }
-.chip button:hover { background: rgb(0 0 0 / 0.08); }
+.chip button:hover { background: var(--surface); }
 
 button.primary {
   padding: 10px 22px; font: inherit; font-weight: 600;

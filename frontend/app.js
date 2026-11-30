@@ -104,14 +104,23 @@ function removeSkill(skill) {
 
 function renderSuggestions() {
   const list = $("suggestions");
+  const input = $("skill-input");
   const items = state.suggestions.filter((s) => !state.skills.includes(s));
   list.replaceChildren(
     ...items.map((s, i) =>
-      el("li", { role: "option", "aria-selected": String(i === state.active), onmousedown: () => pick(s) }, s),
+      el("li", {
+        id: `skill-option-${i}`,
+        role: "option",
+        "aria-selected": String(i === state.active),
+        onmousedown: () => pick(s),
+      }, s),
     ),
   );
   list.hidden = items.length === 0;
-  $("skill-input").setAttribute("aria-expanded", String(!list.hidden));
+  input.setAttribute("aria-expanded", String(!list.hidden));
+  const active = list.children[state.active];
+  if (active) input.setAttribute("aria-activedescendant", active.id);
+  else input.removeAttribute("aria-activedescendant");
 }
 
 function pick(skill) {
@@ -165,7 +174,11 @@ $("skill-input").addEventListener("keydown", (e) => {
     renderSuggestions();
   }
 });
-$("skill-input").addEventListener("blur", () => setTimeout(() => { $("suggestions").hidden = true; }, 100));
+$("skill-input").addEventListener("blur", () => {
+  state.suggestions = [];
+  state.active = -1;
+  renderSuggestions();
+});
 
 // ── resume upload ────────────────────────────────────────────────────────────
 

@@ -53,13 +53,15 @@
       </div>
 
       <div class="field">
-        <label for="skill-input">Skills <span class="muted">(at least <span id="min-skills">5</span>)</span></label>
+        <label for="skill-input">Skills <span class="label-detail">At least <span id="min-skills">5</span></span></label>
         <div class="chips" id="chips" aria-live="polite"></div>
         <div class="combo">
-          <input id="skill-input" type="text" autocomplete="off" placeholder="Type a skill, e.g. tally, react, nursing…"
-                 role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">
+          <input id="skill-input" type="text" autocomplete="off" placeholder="Search for a skill, e.g. React"
+                 role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list"
+                 aria-describedby="skills-hint">
           <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
         </div>
+        <p id="skills-hint" class="field-hint">Choose a suggestion to add it to your profile.</p>
       </div>
 
       <div class="field narrow">
