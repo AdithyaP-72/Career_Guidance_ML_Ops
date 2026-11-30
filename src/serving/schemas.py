@@ -22,6 +22,10 @@ class PredictRequest(BaseModel):
     )
     experience_years: float | None = Field(default=None, ge=0, le=60, examples=[1])
     top_k: int = Field(default=3, ge=1, le=10)
+    consent_for_training: bool = Field(
+        default=False,
+        description="Optional opt-in to retain anonymized canonical skills and prediction for up to 30 days.",
+    )
 
 
 class Course(BaseModel):
@@ -65,6 +69,7 @@ class PredictResponse(BaseModel):
         description="Top role's confidence is below the threshold: show the family and ask for more skills"
     )
     recommendations: list[Recommendation]
+    consent_recorded: bool = False
 
 
 class ResumeSkills(BaseModel):

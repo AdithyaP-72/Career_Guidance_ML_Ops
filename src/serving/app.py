@@ -37,6 +37,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.models.drift import observation
 from src.serving import resume
+from src.serving.consent import configure_consent_store
 from src.serving.limits import BodySizeLimit, RateLimiter, rate_limited
 from src.serving.monitoring import Monitor, PredictionTelemetry, configure_monitor, require_monitor
 from src.serving.recommender import Recommender
@@ -71,6 +72,7 @@ async def lifespan(app: FastAPI):
     )
     app.state.limits = {name: _limiter(name, *caps) for name, caps in RATE_LIMITS.items()}
     app.state.monitoring_token, app.state.monitor = configure_monitor(bundle, app.state.rec, MIN_SKILLS)
+    app.state.consent_store = configure_consent_store()
     log.info("loaded %s", json.dumps(app.state.rec.meta))
     yield
 
@@ -178,12 +180,22 @@ def predict(body: PredictRequest, request: Request):
         )
     recs = r.recommend(cleaned.known, body.experience_years, body.top_k)
     m = r.meta
+    consent_store = getattr(request.app.state, "consent_store", None)
+    if body.consent_for_training and consent_store is not None:
+        consent_store.record(
+            known_skills=cleaned.known,
+            experience_years=body.experience_years,
+            top_role=recs[0]["role"],
+            confidence=recs[0]["confidence"],
+            model_version=str(m["version"]),
+        )
     response = PredictResponse(
         model=ModelInfo(model_name=m["model_name"], version=str(m["version"]), algorithm=m.get("algorithm")),
         skills_used=cleaned.known,
         unknown_skills=cleaned.unknown,
         low_confidence=recs[0]["confidence"] < LOW_CONFIDENCE,
         recommendations=recs,
+        consent_recorded=body.consent_for_training,
     )
     if sample is not None:
         request.state.phase3_observation = replace(sample, role=recs[0]["role"], confidence=recs[0]["confidence"])
