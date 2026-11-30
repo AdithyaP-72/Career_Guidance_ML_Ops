@@ -1,4 +1,4 @@
-# Scheduled replay of the controlled 2026 experiment. It does not ingest live traffic.
+# Scheduled/manual drift check, challenger retraining, automated review PR, and email alert.
 name: Phase 3 experimental drift and retraining
 
 on:
@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 concurrency:
   group: phase3-synthetic-2026-retraining
@@ -55,6 +56,61 @@ jobs:
         # Exit 0 includes below-threshold, insufficient, or rejected decisions recorded in JSON.
         # Exit 2 means execution failed. Only this isolated SQLite registry is writable.
         run: uv run --no-sync python -m scripts.retrain_phase3 --trigger "$GITHUB_EVENT_NAME"
+
+      - name: Prepare human-review artifacts
+        id: review
+        run: |
+          DECISION=$(python3 -c 'import json; r=json.load(open("reports/phase3/retraining/latest.json")); print(r.get("decision",""))')
+          echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
+          if [ "$DECISION" = "eligible" ] || [ "$DECISION" = "rejected" ]; then
+            echo "open_pr=true" >> "$GITHUB_OUTPUT"
+            uv run --no-sync python -m scripts.notify_retrain \
+              --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+              --pr-body-out /tmp/retrain_pr_body.md
+          else
+            echo "open_pr=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create or update automated PR for human review
+        id: pr
+        if: steps.review.outputs.open_pr == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="bot/retrain-review"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add reports/retraining_review.json reports/retraining_model_card.md
+          if git diff --cached --quiet; then
+            echo "Review artifacts unchanged; ensuring PR exists."
+          else
+            git commit -m "chore(retrain): review challenger (${{ steps.review.outputs.decision }})"
+          fi
+          git push --force-with-lease origin "$BRANCH"
+          TITLE="chore(retrain): human review for challenger (${{ steps.review.outputs.decision }})"
+          EXISTING=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // ""')
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --title "$TITLE" --body-file /tmp/retrain_pr_body.md
+            PR_URL="$EXISTING"
+          else
+            PR_URL=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file /tmp/retrain_pr_body.md)
+          fi
+          echo "url=$PR_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Send review email notification
+        if: steps.review.outputs.open_pr == 'true'
+        env:
+          SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        run: |
+          uv run --no-sync python -m scripts.notify_retrain \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --pr-url "${{ steps.pr.outputs.url }}" \
+            --send-email
 
       - name: Upload model, registry and governance evidence
         if: always()
