@@ -15,6 +15,7 @@ Counters live in memory: the API runs one worker process, so there is one place 
 from __future__ import annotations
 
 import json
+import os
 import time
 from collections import deque
 from collections.abc import Callable
@@ -104,6 +105,8 @@ def rate_limited(name: str):
     """FastAPI dependency: 429 with Retry-After when app.state.limits[name] says no."""
 
     def dependency(request: Request) -> None:
+        if os.environ.get("RATE_LIMIT_ENABLED", "true").lower() in {"0", "false", "no", "off"}:
+            return
         wait = request.app.state.limits[name].check(client_key(request))
         if wait:
             raise HTTPException(

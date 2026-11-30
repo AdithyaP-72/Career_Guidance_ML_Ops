@@ -72,8 +72,9 @@ EOF
 }
 
 wait_healthy() {
+  local api_health="${1:-http://localhost:${API_PORT}/health}"
   for _ in $(seq 1 60); do
-    curl -fsS "http://localhost:${API_PORT}/health" >/dev/null 2>&1 \
+    curl -fsS "$api_health" >/dev/null 2>&1 \
       && curl -fsS "http://localhost:${GRAFANA_PORT}/api/health" >/dev/null 2>&1 && return 0
     sleep 2
   done
@@ -86,20 +87,43 @@ shift || true
 case "$cmd" in
   prepare) prepare "$@" ;;
   up)
-    [[ -f .phase3/bundle/drift_reference.json && -f reports/phase3/pipeline.json ]] || prepare
-    compose up --build -d
-    wait_healthy
-    compose ps
-    urls
+    if [[ "${1:-}" == "--render" ]]; then
+      shift
+      RENDER_URL="${RENDER_API_URL:-https://career-guidance-api-txmh.onrender.com}"
+      export PHASE3_PROM_CONFIG="./monitoring/prometheus.render.yml"
+      [[ -f .phase3/bundle/drift_reference.json && -f reports/phase3/pipeline.json ]] || prepare
+      compose up --build -d prometheus grafana alertmanager alert-bridge
+      wait_healthy "${RENDER_URL}/health"
+      compose ps
+      urls
+    else
+      [[ -f .phase3/bundle/drift_reference.json && -f reports/phase3/pipeline.json ]] || prepare
+      compose up --build -d
+      wait_healthy
+      compose ps
+      urls
+    fi
     ;;
   demo)
-    "${PY[@]}" -m scripts.demo_drift --api "http://127.0.0.1:${API_PORT}" \
-      --prometheus "http://127.0.0.1:${PROM_PORT}" "$@"
+    if [[ "${1:-}" == "--render" ]]; then
+      shift
+      RENDER_URL="${RENDER_API_URL:-https://career-guidance-api-txmh.onrender.com}"
+      "${PY[@]}" -m scripts.demo_drift --api "$RENDER_URL" --allow-remote --samples 200 --workers 2 \
+        --prometheus "http://127.0.0.1:${PROM_PORT}" "$@"
+    else
+      "${PY[@]}" -m scripts.demo_drift --api "http://127.0.0.1:${API_PORT}" \
+        --prometheus "http://127.0.0.1:${PROM_PORT}" "$@"
+    fi
     ;;
   retrain) "${PY[@]}" -m scripts.retrain_phase3 "$@" ;;
   promote | rollback)
     [[ $# -ge 1 ]] || { echo "usage: $0 $cmd \"Reviewer name\"" >&2; exit 2; }
     "${PY[@]}" -m scripts.retrain_phase3 "--$cmd" --approved-by "$1"
+    ;;
+  render-promote | render-rollback)
+    [[ $# -ge 1 ]] || { echo "usage: $0 $cmd \"Reviewer name\"" >&2; exit 2; }
+    action="${cmd#render-}"
+    "${PY[@]}" -m scripts.register_phase3_dagshub "--$action" --approved-by "$1"
     ;;
   registry)
     "${PY[@]}" -m mlflow server --backend-store-uri sqlite:///reports/phase3/retraining/registry.db \

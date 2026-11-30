@@ -31,7 +31,7 @@ services:
       - --storage.tsdb.retention.time=15d
       - --storage.tsdb.retention.size=512MB
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${PHASE3_PROM_CONFIG:-./monitoring/prometheus.yml}:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - ./.phase3/secrets/monitoring_token:/run/phase3/monitoring_token:ro
       - prometheus-data:/prometheus
@@ -42,9 +42,39 @@ services:
       interval: 15s
       timeout: 4s
       retries: 6
-    depends_on:
-      - api
     mem_limit: 512m
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - '127.0.0.1:${PHASE3_ALERTMANAGER_PORT:-9093}:9093'
+    depends_on:
+      - alert-bridge
+    mem_limit: 128m
+    restart: unless-stopped
+
+  alert-bridge:
+    build:
+      context: .
+      args:
+        MODEL_BUNDLE: .phase3/bundle
+        GIT_SHA: ${PHASE3_GIT_SHA:-local-phase3}
+    command: ["python", "/app/scripts/alert_bridge.py"]
+    environment:
+      GITHUB_DISPATCH_TOKEN_FILE: /run/phase3/github_dispatch_token
+      GITHUB_DISPATCH_TOKEN: ${GITHUB_DISPATCH_TOKEN:-}
+      GITHUB_REPO: ${GITHUB_REPO:-AdithyaP-72/Career_Guidance_ML_Ops}
+    volumes:
+      - ./scripts/alert_bridge.py:/app/scripts/alert_bridge.py:ro
+      - ./.phase3/secrets:/run/phase3:ro
+    ports:
+      - '127.0.0.1:${PHASE3_BRIDGE_PORT:-9095}:9095'
+    mem_limit: 128m
     restart: unless-stopped
 
   grafana:

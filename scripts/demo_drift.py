@@ -21,12 +21,15 @@ from src.utils import PROCESSED, REPORTS, ROOT, write_json
 DRIFT_ALERTS = {"warning": "CareerDataDriftWarning", "critical": "CareerDataDriftCritical"}
 
 
-def loopback(value: str) -> str:
+def loopback(value: str, *, allow_remote: bool = False) -> str:
     parsed = urlsplit(value)
-    if parsed.scheme != "http" or parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
-        raise argparse.ArgumentTypeError("Use a local HTTP loopback address for the replay.")
+    if allow_remote:
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise argparse.ArgumentTypeError("Supply a valid http(s) API origin.")
+    elif parsed.scheme != "http" or parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+        raise argparse.ArgumentTypeError("Use a local HTTP loopback address for the replay (or pass --allow-remote).")
     if parsed.username or parsed.password or parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
-        raise argparse.ArgumentTypeError("Supply the local service origin without credentials or a path.")
+        raise argparse.ArgumentTypeError("Supply the service origin without credentials or a path.")
     return value.rstrip("/")
 
 
@@ -114,13 +117,15 @@ def alerts(prometheus: str, status: str, wait: int) -> tuple[list[dict], bool]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--api", type=loopback, default="http://127.0.0.1:8000")
+    parser.add_argument("--api", default="http://127.0.0.1:8000")
     parser.add_argument("--prometheus", type=loopback, default="http://127.0.0.1:9090")
+    parser.add_argument("--allow-remote", action="store_true", help="Allow targeting a remote HTTPS API such as Render")
     parser.add_argument("--samples", type=int, default=1500)
     parser.add_argument("--workers", type=int, choices=range(1, 9), default=4)
     parser.add_argument("--alert-wait", type=int, default=45, help="Seconds to wait for evaluation of Prometheus rules")
     parser.add_argument("--api-only", action="store_true", help="Run replay without Prometheus alert verification")
     args = parser.parse_args()
+    args.api = loopback(args.api, allow_remote=args.allow_remote)
     if not 1 <= args.samples <= 1500 or args.alert_wait < 0:
         parser.error("Use 1–1500 samples per batch and nonnegative alert waiting time.")
     synthetic = ROOT / "data" / "drift" / "synthetic_2026_eval.parquet"
