@@ -250,8 +250,8 @@ $("analyze").addEventListener("click", async () => {
   }
 });
 
-function meter(label, value) {
-  return el("div", {},
+function meter(label, value, kind) {
+  return el("div", { class: `meter meter-${kind}` },
     el("div", { class: "meter-label" }, el("span", {}, label), el("strong", {}, pct(value))),
     el("div", { class: "bar", role: "img", "aria-label": `${label} ${pct(value)}` },
       el("span", { style: `width:${Math.max(2, value * 100)}%` })),
@@ -276,11 +276,11 @@ function courseLinks(courses = []) {
 
 function roleCard(r) {
   const exp = r.typical_experience_years;
-  return el("article", { class: "card" },
+  return el("article", { class: "card result-card" },
     el("div", { class: "role-head" },
-      el("h3", {}, `${r.rank}. ${r.role}`),
-      el("span", { class: "family" }, r.family ?? "")),
-    el("div", { class: "meters" }, meter("Match confidence", r.confidence), meter("Readiness", r.readiness)),
+      el("h3", {}, el("span", { class: "role-rank" }, r.rank), r.role),
+      r.family ? el("span", { class: "family" }, r.family) : ""),
+    el("div", { class: "meters" }, meter("Match confidence", r.confidence, "match"), meter("Readiness", r.readiness, "ready")),
     exp ? el("p", { class: "muted" }, `Typical experience asked: ${exp.p25}–${exp.p75} years`) : "",
     r.have.length ? [el("p", { class: "subhead" }, "Core skills you have"),
       el("ul", { class: "skill-list have" }, r.have.map((s) => el("li", {}, s)))] : "",

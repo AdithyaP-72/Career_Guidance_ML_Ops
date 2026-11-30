@@ -74,7 +74,11 @@
       <p id="status" class="status" aria-live="polite"></p>
     </section>
 
-    <section id="results" aria-live="polite" hidden>
+    <section id="results" aria-labelledby="results-title" aria-live="polite" hidden>
+      <header class="results-heading">
+        <h2 id="results-title">Your career matches</h2>
+        <p>Compare how closely each role matches your profile and how many of its core skills you already have.</p>
+      </header>
       <div id="low-confidence" class="notice" hidden>
         The model isn't very sure about these. Add a few more specific skills for a sharper answer.
       </div>
