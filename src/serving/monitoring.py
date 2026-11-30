@@ -18,7 +18,7 @@ from src.utils import read_json
 
 LATENCY_BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5)
 CONFIDENCE_BUCKETS = tuple(i / 10 for i in range(1, 11))
-WINDOW_NAMES = ("live", "real_2025_demo", "synthetic_2026_demo")
+WINDOW_NAMES = ("live", "real_2019_demo", "real_2025_demo", "synthetic_2026_demo")
 STATUSES = ("unavailable", "insufficient", "normal", "warning", "critical")
 
 

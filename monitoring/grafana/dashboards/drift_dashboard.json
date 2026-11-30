@@ -670,7 +670,7 @@
     {
       "id": 16,
       "type": "row",
-      "title": "Data drift · same frozen model for normal and synthetic replay",
+      "title": "Data drift · same frozen model across baseline and drifted replay",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1362,7 +1362,7 @@
     {
       "id": 30,
       "type": "row",
-      "title": "Retraining · isolated synthetic experiment",
+      "title": "Retraining · isolated challenger experiment",
       "collapsed": false,
       "gridPos": {
         "x": 0,

@@ -100,6 +100,22 @@ def test_controlled_promotion_and_rollback_are_isolated(tmp_path, monkeypatch):
         assert report["audit"][-1]["from_version"] == "2"
 
 
+def test_real_2019_comparison_checks_without_2019_retention_block():
+    champion = {"real_2025_eval": {"top3": 0.70, "macro_f1": 0.45, "ece": 0.08}}
+    challenger = {"real_2025_eval": {"top3": 0.81, "macro_f1": 0.55, "ece": 0.07}}
+    a = np.r_[np.ones(70, dtype=bool), np.zeros(30, dtype=bool)]
+    b = np.r_[np.ones(81, dtype=bool), np.zeros(19, dtype=bool)]
+    checks = comparison_checks(
+        champion,
+        challenger,
+        (a, b),
+        shifted_key="real_2025_eval",
+        check_real_retention=False,
+    )
+    assert set(checks) == {"shifted_top3_gain", "shifted_gain_ci_lower", "shifted_macro_f1_loss", "shifted_ece"}
+    assert all(c["passed"] for c in checks.values())
+
+
 def test_rejected_or_changed_champion_cannot_be_promoted(tmp_path):
     with isolated_experiment(tmp_path, EXPERIMENT) as (client, _):
         report = make_versions(client, tmp_path)

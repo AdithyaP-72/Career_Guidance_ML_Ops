@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import requests
 
+from scripts.real_2019_baseline import ensure_real_partitions
 from src.utils import PROCESSED, REPORTS, ROOT, write_json
 
 DRIFT_ALERTS = {"warning": "CareerDataDriftWarning", "critical": "CareerDataDriftCritical"}
@@ -118,20 +119,31 @@ def main() -> None:
     parser.add_argument("--prometheus", type=loopback, default="http://127.0.0.1:9090")
     parser.add_argument("--samples", type=int, default=1500)
     parser.add_argument("--workers", type=int, choices=range(1, 9), default=4)
+    parser.add_argument("--scenario", choices=("synthetic-2026", "real-2019"), default="synthetic-2026")
     parser.add_argument("--alert-wait", type=int, default=45, help="Seconds to wait for evaluation of Prometheus rules")
     parser.add_argument("--api-only", action="store_true", help="Run replay without Prometheus alert verification")
     args = parser.parse_args()
     if not 1 <= args.samples <= 1500 or args.alert_wait < 0:
         parser.error("Use 1–1500 samples per batch and nonnegative alert waiting time.")
-    synthetic = ROOT / "data" / "drift" / "synthetic_2026_eval.parquet"
-    if not synthetic.exists():
-        subprocess.run([sys.executable, "-m", "scripts.generate_2026_drift"], cwd=ROOT, check=True)
+    if args.scenario == "real-2019":
+        ensure_real_partitions(ROOT / "data" / "drift")
+        pairs = (
+            ("real_2019_demo", ROOT / "data" / "drift" / "real_2019_eval.parquet"),
+            ("real_2025_demo", ROOT / "data" / "drift" / "real_2025_eval.parquet"),
+        )
+        scenario_label = "real_2019_to_2025"
+    else:
+        synthetic = ROOT / "data" / "drift" / "synthetic_2026_eval.parquet"
+        if not synthetic.exists():
+            subprocess.run([sys.executable, "-m", "scripts.generate_2026_drift"], cwd=ROOT, check=True)
+        pairs = (("real_2025_demo", PROCESSED / "test.parquet"), ("synthetic_2026_demo", synthetic))
+        scenario_label = "synthetic_2026"
     token = os.environ.get("MONITORING_TOKEN") or (ROOT / ".phase3/secrets/monitoring_token").read_text().strip()
     headers = {"Authorization": f"Bearer {token}"}
     started = datetime.now(UTC)
     out = REPORTS / "phase3" / "demo"
     runs = {}
-    for window, path in (("real_2025_demo", PROCESSED / "test.parquet"), ("synthetic_2026_demo", synthetic)):
+    for window, path in pairs:
         print(f"Replaying {window} ({args.samples} requested rows)", flush=True)
         reset = requests.post(args.api + "/drift/reset", params={"window": window}, headers=headers, timeout=15)
         reset.raise_for_status()
@@ -147,12 +159,12 @@ def main() -> None:
             f"status {result['drift']['status']}",
             flush=True,
         )
-    if runs["real_2025_demo"]["model"] != runs["synthetic_2026_demo"]["model"]:
+    if len({tuple(sorted(r["model"].items())) for r in runs.values()}) != 1:
         raise RuntimeError("Model identities differ between replay windows.")
     report = {
         "started_at": started.isoformat(),
         "completed_at": datetime.now(UTC).isoformat(),
-        "scenario": "synthetic_2026",
+        "scenario": scenario_label,
         "seed": 42,
         "notes": "Accuracy uses job-posting labels. Rejected requests are included in the all-submitted metric.",
         "windows": runs,

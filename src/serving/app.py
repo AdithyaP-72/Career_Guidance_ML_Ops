@@ -134,7 +134,7 @@ def drift(monitor: Annotated[Monitor, Depends(require_monitor)]):
 @app.post("/drift/reset", include_in_schema=False)
 def reset_drift(
     monitor: Annotated[Monitor, Depends(require_monitor)],
-    window: Literal["live", "real_2025_demo", "synthetic_2026_demo"] = "live",
+    window: Literal["live", "real_2019_demo", "real_2025_demo", "synthetic_2026_demo"] = "live",
 ):
     if os.environ.get("PHASE3_DEMO", "").lower() != "true":
         raise HTTPException(404)

@@ -71,8 +71,9 @@ def evidence_metrics(directory: Path) -> str:
             emit("retraining_stage_info", 1, stage=stage, status=state.get("status", "unknown"))
         for name in ("champion", "challenger"):
             model = training.get(name) or {}
-            for split in ("synthetic_eval", "real_2025", "synthetic_holdout"):
-                metrics = (model.get("metrics") or {}).get(split) or {}
+            for split, metrics in (model.get("metrics") or {}).items():
+                if not isinstance(metrics, dict):
+                    continue
                 for metric in ("top1", "top3", "macro_f1", "ece"):
                     emit("comparison_score", metrics.get(metric), model=name, split=split, metric=metric)
             if model:
@@ -112,8 +113,9 @@ def evidence_metrics(directory: Path) -> str:
     replay = _read(directory / "demo" / "latest.json")
     if replay:
         timestamp(replay.get("completed_at"), "labelled_api_replay")
-        for window in ("real_2025_demo", "synthetic_2026_demo"):
-            window_report = (replay.get("windows") or {}).get(window) or {}
+        for window, window_report in (replay.get("windows") or {}).items():
+            if not isinstance(window_report, dict):
+                continue
             drift = window_report.get("drift") or {}
             emit("replay_score", drift.get("overall_psi"), window=window, metric="max_psi")
             for metric in ("top1_accepted", "top3_accepted", "top3_all_submitted", "p95_http_latency_ms"):

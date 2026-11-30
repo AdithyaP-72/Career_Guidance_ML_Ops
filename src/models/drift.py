@@ -204,6 +204,7 @@ def build_reference(
     min_known: int = 5,
     model_run_id: str | None = None,
     source_sha256: str | None = None,
+    source: str = "real_2025_train",
 ) -> dict:
     if not (0 < warning < critical and math.isfinite(critical) and min_samples >= 1 and 1 <= min_known <= SKILL_LIMIT):
         raise ValueError("reference thresholds, minimum sample size, or minimum known skills are invalid")
@@ -218,7 +219,7 @@ def build_reference(
     roles = [str(role) for role in pipe.classes_]
     return {
         "schema_version": 1,
-        "source": "real_2025_train",
+        "source": source,
         "source_sha256": source_sha256,
         "source_rows": len(frame),
         "skills_column": skills_column,

@@ -45,7 +45,12 @@ def test_evidence_exports_known_fields_without_leaking_other_report_content(tmp_
         tmp_path / "retraining" / "latest.json",
     )
     write_json(
-        {"windows": {"synthetic_2026_demo": {"drift": {"overall_psi": 0.63}, "top3_accepted": 0.83}}},
+        {
+            "windows": {
+                "real_2019_demo": {"drift": {"overall_psi": 0.04}, "top3_accepted": 0.78},
+                "synthetic_2026_demo": {"drift": {"overall_psi": 0.63}, "top3_accepted": 0.83},
+            }
+        },
         tmp_path / "demo" / "latest.json",
     )
     write_json(
@@ -58,5 +63,6 @@ def test_evidence_exports_known_fields_without_leaking_other_report_content(tmp_
     assert 'career_phase3_quality_pass{check="test_check",source="committed_report"} 0.0' in metrics
     assert 'stage="validate"' in metrics
     assert 'action="rolled_back",approved_by="Demo reviewer"' in metrics
+    assert 'career_phase3_replay_score{window="real_2019_demo",metric="max_psi"} 0.04' in metrics
     assert 'career_phase3_replay_score{window="synthetic_2026_demo",metric="max_psi"} 0.63' in metrics
     assert "secret-do-not-export" not in metrics

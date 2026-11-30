@@ -54,10 +54,29 @@ need_data() {
   fi
 }
 
+active_scenario() {
+  if [[ -n "${PHASE3_SCENARIO:-}" ]]; then
+    echo "$PHASE3_SCENARIO"
+  elif [[ -f .phase3/scenario ]]; then
+    cat .phase3/scenario
+  else
+    echo "synthetic-2026"
+  fi
+}
+
 prepare() {
   need_data
-  [[ -f data/drift/synthetic_2026_manifest.json ]] || "${PY[@]}" -m scripts.generate_2026_drift
-  "${PY[@]}" -m scripts.prepare_phase3 "$@"
+  local scen="${PHASE3_SCENARIO:-}"
+  for arg in "$@"; do
+    [[ "$arg" == "--scenario" ]] && scen=""
+  done
+  if [[ -n "$scen" ]]; then
+    [[ "$scen" == "real-2019" ]] || [[ -f data/drift/synthetic_2026_manifest.json ]] || "${PY[@]}" -m scripts.generate_2026_drift
+    "${PY[@]}" -m scripts.prepare_phase3 --scenario "$scen" "$@"
+  else
+    [[ " $* " == *" real-2019 "* ]] || [[ -f data/drift/synthetic_2026_manifest.json ]] || "${PY[@]}" -m scripts.generate_2026_drift
+    "${PY[@]}" -m scripts.prepare_phase3 "$@"
+  fi
 }
 
 urls() {
@@ -93,10 +112,10 @@ case "$cmd" in
     urls
     ;;
   demo)
-    "${PY[@]}" -m scripts.demo_drift --api "http://127.0.0.1:${API_PORT}" \
+    "${PY[@]}" -m scripts.demo_drift --scenario "$(active_scenario)" --api "http://127.0.0.1:${API_PORT}" \
       --prometheus "http://127.0.0.1:${PROM_PORT}" "$@"
     ;;
-  retrain) "${PY[@]}" -m scripts.retrain_phase3 "$@" ;;
+  retrain) "${PY[@]}" -m scripts.retrain_phase3 --scenario "$(active_scenario)" "$@" ;;
   promote | rollback)
     [[ $# -ge 1 ]] || { echo "usage: $0 $cmd \"Reviewer name\"" >&2; exit 2; }
     "${PY[@]}" -m scripts.retrain_phase3 "--$cmd" --approved-by "$1"
