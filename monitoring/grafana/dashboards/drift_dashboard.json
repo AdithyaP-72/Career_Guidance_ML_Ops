@@ -1,6 +1,6 @@
 {
   "uid": "career-phase3",
-  "title": "CareerCompass · Phase 3 Operations",
+  "title": "CareerCompass \u00b7 Phase 3 Operations",
   "schemaVersion": 41,
   "version": 1,
   "editable": false,
@@ -32,7 +32,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "System overview · live scrape",
+      "title": "System overview \u00b7 live scrape",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -111,7 +111,8 @@
           "calcs": [
             "lastNotNull"
           ]
-        }
+        },
+        "textMode": "name"
       },
       "targets": [
         {
@@ -124,7 +125,7 @@
           "instant": true,
           "range": false,
           "format": "time_series",
-          "legendFormat": "{{algorithm}} · {{version}}"
+          "legendFormat": "{{algorithm}} \u00b7 {{version}}"
         }
       ]
     },
@@ -263,7 +264,7 @@
     {
       "id": 7,
       "type": "row",
-      "title": "API performance · live scrape",
+      "title": "API performance \u00b7 live scrape",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -508,7 +509,7 @@
     {
       "id": 12,
       "type": "row",
-      "title": "Model behaviour · current observation window and lifetime histograms",
+      "title": "Model behaviour \u00b7 current observation window and lifetime histograms",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -670,7 +671,7 @@
     {
       "id": 16,
       "type": "row",
-      "title": "Data drift · same frozen model for normal and synthetic replay",
+      "title": "Data drift \u00b7 same frozen model for normal and synthetic replay",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -920,7 +921,7 @@
     {
       "id": 22,
       "type": "table",
-      "title": "Experience · reference vs current",
+      "title": "Experience \u00b7 reference vs current",
       "datasource": {
         "type": "prometheus",
         "uid": "career-prometheus"
@@ -1166,7 +1167,7 @@
     {
       "id": 41,
       "type": "table",
-      "title": "Real temporal drift · 2025 champion on 2019 postings (historical)",
+      "title": "Real temporal drift \u00b7 2025 champion on 2019 postings (historical)",
       "datasource": {
         "type": "prometheus",
         "uid": "career-prometheus"
@@ -1205,7 +1206,7 @@
     {
       "id": 25,
       "type": "row",
-      "title": "Versioning · repository snapshot, registry aliases and live API",
+      "title": "Versioning \u00b7 repository snapshot, registry aliases and live API",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1362,7 +1363,7 @@
     {
       "id": 30,
       "type": "row",
-      "title": "Retraining · isolated synthetic experiment",
+      "title": "Retraining \u00b7 isolated synthetic experiment",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1495,7 +1496,7 @@
     {
       "id": 34,
       "type": "row",
-      "title": "Governance · quality gates and audit",
+      "title": "Governance \u00b7 quality gates and audit",
       "collapsed": false,
       "gridPos": {
         "x": 0,
