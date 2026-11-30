@@ -227,14 +227,21 @@ $("resume").addEventListener("change", async (e) => {
 $("analyze").addEventListener("click", async () => {
   if (state.analyzing) return;
   const exp = $("experience").value;
+  const consent = $("training-consent").checked;
   state.analyzing = true;
   setStatus("Finding your career matches…");
+  $("consent-note").textContent = "";
   renderChips();
   try {
     const { ok, body } = await api("/predict", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ skills: state.skills, experience_years: exp === "" ? null : Number(exp), top_k: 3 }),
+      body: JSON.stringify({
+        skills: state.skills,
+        experience_years: exp === "" ? null : Number(exp),
+        top_k: 3,
+        consent_for_training: consent,
+      }),
     });
     if (!ok) {
       const d = body.detail;
@@ -245,6 +252,9 @@ $("analyze").addEventListener("click", async () => {
       return;
     }
     setStatus("");
+    $("consent-note").textContent = body.consent_recorded
+      ? "Consent recorded: anonymized matched skills & role saved for up to 30 days."
+      : "No training data stored (consent unchecked; resumes stay in memory only).";
     renderResults(body);
   } catch {
     setStatus("The server didn't answer. It may be waking up; try again in a minute.", true);
@@ -305,6 +315,24 @@ function renderResults(data) {
   const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   $("results").scrollIntoView({ behavior, block: "start" });
 }
+
+function setTab(name) {
+  const showPrivacy = name === "privacy";
+  $("tab-guidance").classList.toggle("active", !showPrivacy);
+  $("tab-privacy").classList.toggle("active", showPrivacy);
+  $("tab-guidance").setAttribute("aria-selected", String(!showPrivacy));
+  $("tab-privacy").setAttribute("aria-selected", String(showPrivacy));
+  $("hero").hidden = showPrivacy;
+  $("panel-guidance").hidden = showPrivacy;
+  $("panel-privacy").hidden = !showPrivacy;
+}
+
+$("tab-guidance").addEventListener("click", () => setTab("guidance"));
+$("tab-privacy").addEventListener("click", () => setTab("privacy"));
+$("open-privacy-link").addEventListener("click", () => {
+  setTab("privacy");
+  $("panel-privacy").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 renderChips();
 connect();

@@ -250,3 +250,57 @@ def test_real_config_loads_and_twins_merge(bundle):
     r = Recommender(bundle)
     assert "api" in r.vague and "automation" in r.no_courses
     assert r.same("continuous integration") == r.same("ci/cd")
+
+
+# ── opt-in consent + 30-day retention ────────────────────────────────────────
+
+
+def test_predict_does_not_record_without_consent(client):
+    r = client.post("/predict", json={"skills": ACCOUNTANT})
+    assert r.status_code == 200
+    assert r.json()["consent_recorded"] is False
+    assert client.app.state.consent_store.entries() == []
+
+
+def test_predict_records_only_canonical_skills_with_30_day_expiry_when_consented(client, caplog):
+    from datetime import datetime
+
+    sentinel = "Secret Candidate Name XYZ"
+    with caplog.at_level("INFO"):
+        r = client.post(
+            "/predict",
+            json={"skills": [*ACCOUNTANT, sentinel], "experience_years": 2, "consent_for_training": True},
+        )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["consent_recorded"] is True
+    entries = client.app.state.consent_store.entries()
+    assert len(entries) == 1
+    entry = entries[0]
+    assert set(entry["skills"]) == set(body["skills_used"])
+    assert sentinel not in entry["skills"]
+    assert sentinel not in caplog.text
+    recorded = datetime.fromisoformat(entry["recorded_at"])
+    expires = datetime.fromisoformat(entry["expires_at"])
+    assert (expires - recorded).days == 30
+
+
+def test_consent_store_purges_records_after_30_days(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    from src.serving.consent import RETENTION_DAYS, ConsentStore
+
+    log_path = tmp_path / "consented.jsonl"
+    store = ConsentStore(log_path=log_path)
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
+    store.record(
+        known_skills=["python", "sql"],
+        experience_years=1,
+        top_role="Data Analyst",
+        confidence=0.8,
+        model_version="2",
+        now=t0,
+    )
+    assert len(store.entries(now=t0 + timedelta(days=RETENTION_DAYS - 1))) == 1
+    assert store.entries(now=t0 + timedelta(days=RETENTION_DAYS, seconds=1)) == []
+    assert log_path.read_text(encoding="utf-8") == ""

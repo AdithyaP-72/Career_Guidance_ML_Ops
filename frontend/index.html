@@ -20,9 +20,12 @@
           <span class="brand-mark" aria-hidden="true"></span>
           CareerCompass
         </a>
-        <a class="masthead-link" href="#profile">Your profile <span aria-hidden="true">↓</span></a>
+        <nav class="tabs" role="tablist" aria-label="Primary views">
+          <button id="tab-guidance" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="panel-guidance">Career Guidance</button>
+          <button id="tab-privacy" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-privacy">Privacy</button>
+        </nav>
       </div>
-      <div class="hero">
+      <div id="hero" class="hero">
         <div class="hero-copy">
           <h1>Find where your <span>skills fit.</span></h1>
           <p>Explore career paths in India, see which skills you already have, and find out what to learn next.</p>
@@ -37,6 +40,7 @@
   </header>
 
   <main class="wrap">
+    <div id="panel-guidance" role="tabpanel" aria-labelledby="tab-guidance">
     <section id="profile" class="card profile-card" aria-labelledby="input-title" tabindex="-1">
       <header class="profile-heading">
         <h2 id="input-title">Build your profile</h2>
@@ -64,6 +68,17 @@
         <p id="skills-hint" class="field-hint">Choose a suggestion to add it to your profile.</p>
       </div>
 
+      <div class="field consent-field">
+        <label class="consent-label" for="training-consent">
+          <input id="training-consent" type="checkbox">
+          <span>
+            <strong>Optional:</strong> Allow storing my anonymized matched skills &amp; top role prediction to help improve CareerCompass (automatically deleted after <strong>30 days</strong>; raw resumes are never stored).
+            <button type="button" id="open-privacy-link" class="link-btn">Read Privacy Policy</button>
+          </span>
+        </label>
+        <p id="consent-note" class="field-hint consent-note" aria-live="polite"></p>
+      </div>
+
       <div class="profile-actions">
         <div class="field experience-field">
           <label for="experience">Years of experience <span class="label-detail">Optional</span></label>
@@ -83,6 +98,67 @@
         The model isn't very sure about these. Add a few more specific skills for a sharper answer.
       </div>
       <div id="result-cards" class="results"></div>
+    </section>
+    </div>
+
+    <section id="panel-privacy" class="privacy-panel" role="tabpanel" aria-labelledby="tab-privacy" hidden>
+      <div class="card policy-banner">
+        <div class="policy-header">
+          <h2>Privacy Policy</h2>
+          <span class="policy-badge">30-Day Deletion Guarantee</span>
+        </div>
+        <p>CareerCompass is built with data minimization by design. Resumes are parsed strictly in memory and discarded immediately after skill extraction. Optional training contribution is <strong>off by default</strong>, and any data retained with your explicit consent is <strong>automatically deleted after 30 days</strong>.</p>
+      </div>
+
+      <div class="privacy-grid">
+        <article class="card policy-card">
+          <div class="policy-card-head">
+            <h3>Resume Processing</h3>
+            <span class="policy-tag">In-Memory Only</span>
+          </div>
+          <ul>
+            <li>Uploaded PDF and DOCX files (max 5 MB) are read into transient RAM only to extract known skill keywords.</li>
+            <li>Raw files, names, contact details, and free-form resume text are never written to disk, logged, or sent to telemetry.</li>
+            <li>Uploaded skills can be reviewed and edited in the UI before any prediction request is made.</li>
+          </ul>
+        </article>
+
+        <article class="card policy-card">
+          <div class="policy-card-head">
+            <h3>Consent &amp; 30-Day Retention</h3>
+            <span class="policy-tag">Opt-In Only</span>
+          </div>
+          <ul>
+            <li><strong>No consent, no storage:</strong> If the consent box is unchecked, nothing from your prediction is retained for dataset improvement.</li>
+            <li><strong>When opted in:</strong> We record only canonical matched skills, optional years of experience, and the top predicted role/confidence — never unrecognized tokens or personal identifiers.</li>
+            <li><strong>30-day automatic deletion:</strong> Every consented record expires automatically 30 days after creation (<code>expires_at</code>) and is purged from retention storage.</li>
+          </ul>
+        </article>
+
+        <article class="card policy-card">
+          <div class="policy-card-head">
+            <h3>Telemetry &amp; Security</h3>
+            <span class="policy-tag">No PII Logged</span>
+          </div>
+          <ul>
+            <li>Server logs and Prometheus/PSI drift metrics capture aggregate skill counts, role predictions, confidence, and latency — never raw inputs or resume content.</li>
+            <li>Monitoring endpoints (<code>/metrics</code>, <code>/drift</code>) are bearer-token protected and public routes are rate-limited.</li>
+            <li>Automated drift detection triggers evaluation, while every model promotion requires human PR approval.</li>
+          </ul>
+        </article>
+
+        <article class="card policy-card">
+          <div class="policy-card-head">
+            <h3>Model Card &amp; Scope</h3>
+            <span class="policy-tag">Exploration Only</span>
+          </div>
+          <ul>
+            <li><strong>Intended use:</strong> Career exploration and skill-gap learning guidance across 103 roles in the Indian tech/job market.</li>
+            <li><strong>Out of scope:</strong> Not designed or validated for hiring, candidate filtering, automated screening, or compensation decisions.</li>
+            <li><strong>Training &amp; courses:</strong> Trained on historical Indian job-posting aggregates; course links credit Coursera (CC BY-NC-SA 4.0) and NPTEL / SWAYAM (CC BY-SA).</li>
+          </ul>
+        </article>
+      </div>
     </section>
   </main>
 

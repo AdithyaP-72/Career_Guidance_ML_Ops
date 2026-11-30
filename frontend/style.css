@@ -491,3 +491,129 @@ button.primary[data-pending] { cursor: progress; }
 @media (prefers-reduced-motion: reduce) {
   button.primary { transition: none; }
 }
+
+/* ── navigation tabs, opt-in consent, and privacy & governance cards ──────── */
+
+.tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.tab-btn {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.consent-field {
+  margin-top: 20px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-raised);
+}
+.consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 450;
+  color: var(--ink);
+  cursor: pointer;
+}
+.consent-label input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin-top: 3px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.link-btn {
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.consent-note:not(:empty) {
+  margin-top: 7px;
+  color: var(--have);
+  font-weight: 600;
+}
+
+.privacy-panel { display: grid; gap: 18px; }
+.policy-banner { padding: 24px 28px; }
+.policy-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.policy-header h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+.policy-banner p { margin: 10px 0 0; color: var(--muted); }
+.policy-badge,
+.policy-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.privacy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.policy-card { padding: 20px 24px; }
+.policy-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.policy-card-head h3 { margin: 0; font-size: 1.05rem; }
+.policy-card ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.policy-card li + li { margin-top: 7px; }
+.policy-card code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: 0.85em;
+}
+
+@media (max-width: 600px) {
+  .masthead { flex-wrap: wrap; padding-block: 10px; }
+  .tab-btn { padding: 6px 11px; font-size: 0.83rem; }
+}
