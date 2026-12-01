@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hmac
 import os
 import time
 from collections import Counter, deque
@@ -14,6 +13,7 @@ from threading import Lock
 from fastapi import HTTPException, Request
 
 from src.models.drift import Observation, compare_observations, vocabulary_hash
+from src.serving.limits import client_key, has_valid_monitoring_token
 from src.utils import read_json
 
 LATENCY_BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5)
@@ -276,8 +276,20 @@ def require_monitor(request: Request) -> Monitor:
     monitor = request.app.state.monitor
     if monitor is None:
         raise HTTPException(404)
-    supplied = request.headers.get("Authorization", "").encode("utf-8")
-    expected = f"Bearer {request.app.state.monitoring_token}".encode()
-    if not hmac.compare_digest(supplied, expected):
-        raise HTTPException(401, "Monitoring credentials required", headers={"WWW-Authenticate": "Bearer"})
-    return monitor
+    if has_valid_monitoring_token(request):
+        return monitor
+    auth_limiter = getattr(request.app.state, "limits", {}).get("auth")
+    if auth_limiter is not None and os.environ.get("RATE_LIMIT_ENABLED", "true").lower() not in {
+        "0",
+        "false",
+        "no",
+        "off",
+    }:
+        wait = auth_limiter.check(client_key(request))
+        if wait:
+            raise HTTPException(
+                429,
+                "Too many authentication attempts. Please wait a minute and try again.",
+                headers={"Retry-After": str(int(wait) + 1)},
+            )
+    raise HTTPException(401, "Monitoring credentials required", headers={"WWW-Authenticate": "Bearer"})

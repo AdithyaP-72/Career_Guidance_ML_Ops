@@ -99,9 +99,22 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/alert":
             self._reply(404, {"error": "not found"})
             return
-        length = int(self.headers.get("Content-Length", "0"))
-        raw = self.rfile.read(min(length, 256_000))
-        payload = json.loads(raw.decode("utf-8") or "{}")
+        raw_len = self.headers.get("Content-Length", "0").strip()
+        if not raw_len.isdigit():
+            self._reply(400, {"error": "invalid content-length"})
+            return
+        length = int(raw_len)
+        if length > 256_000:
+            self._reply(413, {"error": "payload too large"})
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._reply(400, {"error": "invalid json"})
+            return
+        if not isinstance(payload, dict):
+            self._reply(400, {"error": "expected json object"})
+            return
         alert = should_dispatch(payload)
         if not alert:
             self._reply(200, {"action": "ignored"})

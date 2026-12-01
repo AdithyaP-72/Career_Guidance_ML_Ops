@@ -51,8 +51,11 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     BUNDLE_DIR=/app/bundle \
-    RATE_LIMIT_ENABLED=false \
-    PHASE3_DEMO=true \
+    CORS_ORIGINS=https://career-guidance-web.onrender.com \
+    RATE_LIMIT_ENABLED=true \
+    PHASE3_DEMO=false \
+    PUBLIC_DOCS_ENABLED=false \
+    PUBLIC_METADATA_ENABLED=false \
     PORT=8000
 USER app
 EXPOSE 8000
@@ -60,4 +63,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health', timeout=4)"
 # `sh -c` so $PORT is expanded (Render injects its own PORT; elsewhere it stays 8000), and
 # `exec` so uvicorn replaces the shell and receives stop signals directly (clean shutdown).
-CMD ["sh", "-c", "exec uvicorn src.serving.app:app --host 0.0.0.0 --port ${PORT} --workers 1"]
+CMD ["sh", "-c", "exec uvicorn src.serving.app:app --host 0.0.0.0 --port ${PORT} --workers 1 --no-server-header"]

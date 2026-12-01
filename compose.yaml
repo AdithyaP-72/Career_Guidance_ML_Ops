@@ -11,6 +11,10 @@ services:
       MONITORING_TOKEN_FILE: /run/phase3/monitoring_token
       PHASE3_EVIDENCE_DIR: /phase3-reports
       PHASE3_DEMO: 'true'
+      PUBLIC_DOCS_ENABLED: 'true'
+      PUBLIC_METADATA_ENABLED: 'true'
+      RATE_LIMIT_ENABLED: 'true'
+      CORS_ORIGINS: 'http://localhost:8080,http://127.0.0.1:8080'
       MONITORING_WINDOW_SIZE: '1500'
       MONITORING_WINDOW_SECONDS: '900'
       RATE_PREDICT_PER_MIN: '3600'
@@ -20,6 +24,13 @@ services:
       - ./reports/phase3:/phase3-reports:ro
     ports:
       - '127.0.0.1:${PHASE3_API_PORT:-8000}:8000'
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 1g
     restart: unless-stopped
 
@@ -78,6 +89,13 @@ services:
       - ./reports:/app/reports:ro
     ports:
       - '127.0.0.1:${PHASE3_BRIDGE_PORT:-9095}:9095'
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9095/health', timeout=3)"]
       interval: 15s

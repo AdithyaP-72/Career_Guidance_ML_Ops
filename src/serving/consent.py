@@ -88,16 +88,19 @@ class ConsentStore:
             self._entries = deque(kept, maxlen=MAX_ENTRIES)
         return removed
 
-    def _append_locked(self, entry: dict[str, Any]) -> None:
+    def _write_mode(self, mode: str, text: str) -> None:
         assert self.log_path is not None
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.log_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry) + "\n")
+        flags = os.O_WRONLY | os.O_CREAT | (os.O_APPEND if mode == "a" else os.O_TRUNC)
+        fd = os.open(self.log_path, flags, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def _append_locked(self, entry: dict[str, Any]) -> None:
+        self._write_mode("a", json.dumps(entry) + "\n")
 
     def _flush_locked(self) -> None:
-        assert self.log_path is not None
-        self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        self.log_path.write_text("".join(json.dumps(e) + "\n" for e in self._entries), encoding="utf-8")
+        self._write_mode("w", "".join(json.dumps(e) + "\n" for e in self._entries))
 
 
 def configure_consent_store() -> ConsentStore:

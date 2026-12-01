@@ -95,3 +95,91 @@ def test_up_to_60_skills_per_request(strict_client):
 def test_skill_text_is_capped(strict_client):
     r = strict_client.post("/predict", json={"skills": [*ACCOUNTANT[:4], "y" * 101]})
     assert r.status_code == 422
+
+
+def test_forwarded_header_uses_rightmost_proxy_ip(strict_client):
+    assert (
+        strict_client.post(
+            "/predict", json={"skills": ACCOUNTANT}, headers={"X-Forwarded-For": "198.51.100.1, 203.0.113.9"}
+        ).status_code
+        == 200
+    )
+    assert (
+        strict_client.post(
+            "/predict", json={"skills": ACCOUNTANT}, headers={"X-Forwarded-For": "198.51.100.2, 203.0.113.9"}
+        ).status_code
+        == 200
+    )
+    # Changing the left client-supplied segment cannot evade the proxy-appended IP cap.
+    r = strict_client.post(
+        "/predict", json={"skills": ACCOUNTANT}, headers={"X-Forwarded-For": "198.51.100.3, 203.0.113.9"}
+    )
+    assert r.status_code == 429
+
+
+def test_monitoring_token_bypasses_rate_limits_while_public_is_throttled(tmp_path, monkeypatch):
+    monkeypatch.setenv("BUNDLE_DIR", str(make_toy_bundle(tmp_path / "bundle")))
+    monkeypatch.setenv("MONITORING_TOKEN", "secret-demo-token")
+    monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
+    monkeypatch.setenv("RATE_PREDICT_PER_MIN", "1")
+    monkeypatch.setenv("RATE_PREDICT_TOTAL_PER_MIN", "1")
+    monkeypatch.setenv("RATE_AUTH_PER_MIN", "2")
+    monkeypatch.setenv("RATE_AUTH_TOTAL_PER_MIN", "5")
+    with TestClient(app) as client:
+        assert client.post("/predict", json={"skills": ACCOUNTANT}).status_code == 200
+        assert client.post("/predict", json={"skills": ACCOUNTANT}).status_code == 429
+        assert (
+            client.post(
+                "/predict", json={"skills": ACCOUNTANT}, headers={"Authorization": "Bearer wrong-token"}
+            ).status_code
+            == 429
+        )
+        for _ in range(3):
+            assert (
+                client.post(
+                    "/predict", json={"skills": ACCOUNTANT}, headers={"Authorization": "Bearer secret-demo-token"}
+                ).status_code
+                == 200
+            )
+        # Failed auth guesses on /drift are also throttled after RATE_AUTH_PER_MIN.
+        assert client.get("/drift", headers={"Authorization": "Bearer bad"}).status_code == 401
+        assert client.get("/drift", headers={"Authorization": "Bearer bad"}).status_code == 401
+        assert client.get("/drift", headers={"Authorization": "Bearer bad"}).status_code == 429
+
+
+def test_production_lockdown_blocks_docs_metadata_and_sets_headers(tmp_path, monkeypatch):
+    monkeypatch.setenv("BUNDLE_DIR", str(make_toy_bundle(tmp_path / "bundle")))
+    monkeypatch.setenv("MONITORING_TOKEN", "secret-demo-token")
+    monkeypatch.setenv("PUBLIC_DOCS_ENABLED", "false")
+    monkeypatch.setenv("PUBLIC_METADATA_ENABLED", "false")
+    monkeypatch.setenv("PHASE3_DEMO", "false")
+    with TestClient(app) as client:
+        root = client.get("/", follow_redirects=False)
+        assert root.status_code == 200 and root.json()["status"] == "ok"
+        assert root.headers["x-content-type-options"] == "nosniff"
+        assert root.headers["x-frame-options"] == "DENY"
+        assert root.headers["referrer-policy"] == "no-referrer"
+        assert root.headers["x-permitted-cross-domain-policies"] == "none"
+
+        for blocked in ("/docs", "/redoc", "/openapi.json", "/model", "/roles"):
+            r = client.get(blocked)
+            assert r.status_code == 404
+            assert r.headers["x-content-type-options"] == "nosniff"
+
+        assert client.get("/model", headers={"Authorization": "Bearer secret-demo-token"}).status_code == 200
+        pred = client.post("/predict", json={"skills": ACCOUNTANT})
+        assert pred.status_code == 200
+        assert pred.headers["cache-control"] == "no-store"
+
+
+def test_render_blueprint_enforces_production_security_flags():
+    import yaml
+
+    from src.utils import ROOT
+
+    render = yaml.safe_load((ROOT / "render.yaml").read_text(encoding="utf-8"))
+    api_env = {item["key"]: item["value"] for item in render["services"][0]["envVars"]}
+    assert api_env["RATE_LIMIT_ENABLED"] == "true"
+    assert api_env["PHASE3_DEMO"] == "false"
+    assert api_env["PUBLIC_DOCS_ENABLED"] == "false"
+    assert api_env["PUBLIC_METADATA_ENABLED"] == "false"

@@ -35,7 +35,7 @@ def loopback(value: str, *, allow_remote: bool = False) -> str:
     return value.rstrip("/")
 
 
-def predict(api: str, item: tuple) -> dict:
+def predict(api: str, item: tuple, headers: dict | None = None) -> dict:
     skills, experience, label = item
     years = float(experience) if pd.notna(experience) else None
     if years is not None:
@@ -45,7 +45,7 @@ def predict(api: str, item: tuple) -> dict:
     if session is None:
         session = _TLS.session = requests.Session()
     started = time.perf_counter()
-    response = session.post(api + "/predict", json=payload, timeout=20, allow_redirects=False)
+    response = session.post(api + "/predict", json=payload, headers=headers, timeout=20, allow_redirects=False)
     latency = (time.perf_counter() - started) * 1000
     if response.status_code == 429:
         raise RuntimeError("API replay exceeded the rate limit. Wait one minute or reduce --samples.")
@@ -65,11 +65,13 @@ def predict(api: str, item: tuple) -> dict:
     }
 
 
-def replay(api: str, source: Path, samples: int, workers: int) -> dict:
+def replay(api: str, source: Path, samples: int, workers: int, headers: dict | None = None) -> dict:
     frame = pd.read_parquet(source, columns=["skills", "exp_min", "role"])
     batch = frame.sample(n=min(samples, len(frame)), random_state=42)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        rows = list(pool.map(lambda item: predict(api, item), batch.itertuples(index=False, name=None)))
+        rows = list(
+            pool.map(lambda item: predict(api, item, headers=headers), batch.itertuples(index=False, name=None))
+        )
     accepted = [r for r in rows if r["status"] == 200]
     if not accepted:
         raise RuntimeError(f"No predictions were accepted from {source.name}.")
@@ -145,7 +147,7 @@ def main() -> None:
         print(f"Replaying {window} ({args.samples} requested rows)", flush=True)
         reset = requests.post(args.api + "/drift/reset", params={"window": window}, headers=headers, timeout=15)
         reset.raise_for_status()
-        result = replay(args.api, path, args.samples, args.workers)
+        result = replay(args.api, path, args.samples, args.workers, headers=headers)
         result["drift"] = get_drift(args.api, headers, result["accepted"])
         result["alerts"], result["alert_verified"] = (
             (None, None) if args.api_only else alerts(args.prometheus, result["drift"]["status"], args.alert_wait)
