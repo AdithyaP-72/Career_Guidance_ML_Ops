@@ -20,9 +20,13 @@ services:
       - key: CORS_ORIGINS   # the only website allowed to call the API from a browser (the frontend below)
         value: https://career-guidance-web.onrender.com
       - key: RATE_LIMIT_ENABLED
-        value: "false"
-      - key: PHASE3_DEMO
         value: "true"
+      - key: PHASE3_DEMO
+        value: "false"
+      - key: PUBLIC_DOCS_ENABLED
+        value: "false"
+      - key: PUBLIC_METADATA_ENABLED
+        value: "false"
 
   - type: web
     name: career-guidance-web

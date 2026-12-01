@@ -65,6 +65,12 @@ jobs:
       - name: Formatting
         run: uv run ruff format --check .
 
+      - name: Security audit (production dependencies)
+        run: |
+          uv export --frozen --no-hashes --no-emit-project --no-default-groups --group serve -o /tmp/prod_reqs.txt
+          uvx pip-audit -r /tmp/prod_reqs.txt --no-deps --disable-pip
+          rm -f /tmp/prod_reqs.txt
+
       - name: Unit tests
         run: uv run pytest -q
 

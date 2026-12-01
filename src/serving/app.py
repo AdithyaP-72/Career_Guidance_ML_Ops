@@ -38,7 +38,7 @@ from starlette.concurrency import run_in_threadpool
 from src.models.drift import observation
 from src.serving import resume
 from src.serving.consent import configure_consent_store
-from src.serving.limits import BodySizeLimit, RateLimiter, rate_limited
+from src.serving.limits import BodySizeLimit, RateLimiter, has_valid_monitoring_token, rate_limited
 from src.serving.monitoring import Monitor, PredictionTelemetry, configure_monitor, require_monitor
 from src.serving.recommender import Recommender
 from src.serving.schemas import MAX_SKILLS, ModelInfo, PredictRequest, PredictResponse, ResumeSkills, SkillSearch
@@ -51,7 +51,69 @@ LOW_CONFIDENCE = float(os.environ.get("LOW_CONFIDENCE", "0.2"))
 MAX_RESUME_BYTES = resume.MAX_BYTES
 RESUME_TYPES = {".pdf", ".docx"}
 MAX_BODY_BYTES = 64_000  # JSON requests are tiny; only the resume upload needs more
-RATE_LIMITS = {"upload": (10, 20), "predict": (60, 600), "search": (120, 1200)}  # per visitor, total; per minute
+RATE_LIMITS = {
+    "upload": (10, 20),
+    "predict": (60, 600),
+    "search": (120, 1200),
+    "auth": (20, 100),
+}  # per visitor, total; per minute
+_DOCS_PATHS = {"/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"}
+_NO_STORE_PATHS = {"/predict", "/extract-skills", "/drift", "/drift/reset", "/metrics", "/model", "/roles"}
+
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+class SecurityHeadersMiddleware:
+    """Block disabled schema/docs routes and apply defensive HTTP response headers."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope.get("path", "")
+        method = scope.get("method", "GET").upper()
+        req_headers = dict(scope.get("headers", ()))
+        is_https = scope.get("scheme") == "https" or req_headers.get(b"x-forwarded-proto") == b"https"
+
+        extra_headers: list[tuple[bytes, bytes]] = [
+            (b"x-content-type-options", b"nosniff"),
+            (b"x-frame-options", b"DENY"),
+            (b"referrer-policy", b"no-referrer"),
+            (b"permissions-policy", b"geolocation=(), microphone=(), camera=()"),
+            (b"x-permitted-cross-domain-policies", b"none"),
+        ]
+        if path in _NO_STORE_PATHS:
+            extra_headers.append((b"cache-control", b"no-store"))
+        if is_https:
+            extra_headers.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
+
+        if path in _DOCS_PATHS and method in {"GET", "HEAD"} and not _env_flag("PUBLIC_DOCS_ENABLED", True):
+            body = b'{"detail":"Not Found"}'
+            headers = [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+                *extra_headers,
+            ]
+            await send({"type": "http.response.start", "status": 404, "headers": headers})
+            await send({"type": "http.response.body", "body": b"" if method == "HEAD" else body})
+            return
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                present = {name.lower() for name, _ in headers}
+                headers.extend((k, v) for k, v in extra_headers if k not in present)
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 
 def _limiter(name: str, per_client: int, total: int) -> RateLimiter:
@@ -83,15 +145,20 @@ app = FastAPI(
     version="0.2.0",
     lifespan=lifespan,
 )
-# Added first so CORS (added last) wraps it: a 413 then still carries CORS headers and the browser can read it.
+# Added first so SecurityHeaders and CORS (added last) wrap errors like 413 cleanly.
 app.add_middleware(BodySizeLimit, default=MAX_BODY_BYTES, per_path={"/extract-skills": MAX_RESUME_BYTES + 1_000_000})
 app.add_middleware(PredictionTelemetry)
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
     # stripped: a space or line break pasted into the dashboard would otherwise never match the browser's Origin
-    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", "*").split(",") if o.strip()],
+    allow_origins=[
+        o.strip()
+        for o in os.environ.get("CORS_ORIGINS", "http://localhost:8080,http://127.0.0.1:8080").split(",")
+        if o.strip()
+    ],
     allow_methods=["GET", "POST"],  # the browser frontend lives on another domain (Render static site)
-    allow_headers=["*"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -101,7 +168,9 @@ def rec(request: Request) -> Recommender:
 
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse("/docs")
+    if _env_flag("PUBLIC_DOCS_ENABLED", True):
+        return RedirectResponse("/docs")
+    return {"service": "career-guidance-api", "status": "ok"}
 
 
 @app.get("/health")
@@ -143,7 +212,12 @@ def reset_drift(
     return monitor.reset(window)
 
 
-@app.get("/model")
+def _require_public_metadata(request: Request) -> None:
+    if not _env_flag("PUBLIC_METADATA_ENABLED", True) and not has_valid_monitoring_token(request):
+        raise HTTPException(404)
+
+
+@app.get("/model", dependencies=[Depends(_require_public_metadata), Depends(rate_limited("search"))])
 def model(request: Request):
     return rec(request).meta
 
@@ -153,7 +227,7 @@ def skills(request: Request, q: str = Query("", max_length=60), limit: int = Que
     return SkillSearch(query=q, matches=rec(request).search(q, limit))
 
 
-@app.get("/roles")
+@app.get("/roles", dependencies=[Depends(_require_public_metadata), Depends(rate_limited("search"))])
 def roles(request: Request):
     r = rec(request)
     return [{"role": str(c), "family": r.roles.get(str(c), {}).get("family")} for c in r.model.classes_]

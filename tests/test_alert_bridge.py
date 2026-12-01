@@ -126,3 +126,33 @@ def test_alert_bridge_serves_evidence_metrics(tmp_path, monkeypatch):
 
     assert 'decision="hold_champion"' in body
     assert 'action="promoted",approved_by="Reviewer"' in body
+
+
+def test_alert_bridge_rejects_malformed_or_oversized_posts():
+    import threading
+    from http.client import HTTPConnection
+    from http.server import ThreadingHTTPServer
+
+    from scripts import alert_bridge
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), alert_bridge.Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        conn = HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+        conn.request("POST", "/alert", body=b"{bad", headers={"Content-Type": "application/json"})
+        assert conn.getresponse().status == 400
+        conn.close()
+
+        conn = HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+        conn.request("POST", "/alert", body=b"", headers={"Content-Length": "not-a-number"})
+        assert conn.getresponse().status == 400
+        conn.close()
+
+        conn = HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+        conn.request("POST", "/alert", headers={"Content-Length": "300000"})
+        assert conn.getresponse().status == 413
+        conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()

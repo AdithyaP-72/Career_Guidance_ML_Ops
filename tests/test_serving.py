@@ -286,6 +286,7 @@ def test_predict_records_only_canonical_skills_with_30_day_expiry_when_consented
 
 
 def test_consent_store_purges_records_after_30_days(tmp_path):
+    import stat
     from datetime import UTC, datetime, timedelta
 
     from src.serving.consent import RETENTION_DAYS, ConsentStore
@@ -301,6 +302,7 @@ def test_consent_store_purges_records_after_30_days(tmp_path):
         model_version="2",
         now=t0,
     )
+    assert stat.S_IMODE(log_path.stat().st_mode) == 0o600
     assert len(store.entries(now=t0 + timedelta(days=RETENTION_DAYS - 1))) == 1
     assert store.entries(now=t0 + timedelta(days=RETENTION_DAYS, seconds=1)) == []
     assert log_path.read_text(encoding="utf-8") == ""
