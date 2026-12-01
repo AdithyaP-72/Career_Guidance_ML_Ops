@@ -198,7 +198,7 @@ def build_reference(
     pipe,
     *,
     skills_column: str = SKILLS,
-    min_samples: int = 100,
+    min_samples: int = 500,
     warning: float = 0.10,
     critical: float = 0.25,
     min_known: int = 5,
@@ -304,7 +304,7 @@ def _main() -> int:
     commands = cli.add_subparsers(dest="command", required=True)
     baseline = commands.add_parser("baseline")
     baseline.add_argument("--train", type=Path, default=PROCESSED / "train.parquet")
-    baseline.add_argument("--min-samples", type=int, default=100)
+    baseline.add_argument("--min-samples", type=int, default=500)
     baseline.add_argument("--min-known", type=int, default=5)
     baseline.add_argument("--warning", type=float, default=0.10)
     baseline.add_argument("--critical", type=float, default=0.25)
