@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import joblib
@@ -29,10 +30,11 @@ from src.models.register import (
 )
 from src.models.tracking import configure
 from src.models.train import log_model
-from src.utils import MODELS, REPORTS, get_logger, load_params, read_json
+from src.utils import MODELS, REPORTS, get_logger, load_params, read_json, write_json
 
 log = get_logger("phase3.dagshub")
 DEFAULT_REPORT = REPORTS / "phase3" / "retraining" / "latest.json"
+RENDER_AUDIT = REPORTS / "phase3" / "render_audit.json"
 
 
 def _sync_dagshub_env() -> None:
@@ -136,6 +138,17 @@ def set_production_alias(*, promote: bool, approved_by: str) -> tuple[str, str]:
         raise SystemExit(f"No distinct @{target_alias} version found to switch to.")
     switch_champion_alias(client, model_name, str(champ), str(dest), aliases.get(PREVIOUS))
     client.set_model_version_tag(model_name, str(dest), "approved_by", approved_by)
+    existing_audit = read_json(RENDER_AUDIT).get("audit", []) if RENDER_AUDIT.exists() else []
+    existing_audit.append(
+        {
+            "action": "promoted" if promote else "rolled_back",
+            "at": datetime.now(UTC).isoformat(),
+            "approved_by": approved_by,
+            "from_version": str(champ),
+            "to_version": str(dest),
+        }
+    )
+    write_json({"audit": existing_audit}, RENDER_AUDIT)
     log.info("%s @champion switched %s -> %s (approved_by=%s)", model_name, champ, dest, approved_by)
     return str(champ), str(dest)
 

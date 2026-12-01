@@ -16,10 +16,13 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from src.serving.phase3_evidence import evidence_metrics
+
 ALERT_NAME = os.environ.get("TARGET_ALERT", "CareerDataDriftCritical")
 COOLDOWN = float(os.environ.get("ALERT_COOLDOWN_SECONDS", "300"))
 PORT = int(os.environ.get("BRIDGE_PORT", "9095"))
 REPO = os.environ.get("GITHUB_REPO", "AdithyaP-72/Career_Guidance_ML_Ops")
+EVIDENCE_DIR = Path(os.environ.get("PHASE3_EVIDENCE_DIR", "/app/reports/phase3"))
 
 _LOCK = threading.Lock()
 _LAST_SENT = 0.0
@@ -77,6 +80,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/health":
             self._reply(200, {"status": "ok"})
+        elif self.path == "/metrics":
+            encoded = evidence_metrics(EVIDENCE_DIR).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.end_headers()
+            self.wfile.write(encoded)
         else:
             self._reply(404, {"error": "not found"})
 
