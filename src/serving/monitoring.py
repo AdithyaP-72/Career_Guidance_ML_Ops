@@ -266,7 +266,7 @@ def configure_monitor(bundle: Path, recommender, min_known: int) -> tuple[str | 
         reference,
         str(recommender.meta["version"]),
         str(recommender.meta.get("algorithm") or "unknown"),
-        int(os.environ.get("MONITORING_WINDOW_SIZE", "1000")),
+        int(os.environ.get("MONITORING_WINDOW_SIZE", "1500")),
         int(os.environ.get("MONITORING_WINDOW_SECONDS", "900")),
         int(os.environ.get("MONITORING_REFRESH_SECONDS", "5")),
     )
