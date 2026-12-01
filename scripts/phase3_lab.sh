@@ -108,7 +108,7 @@ case "$cmd" in
     if [[ "${1:-}" == "--render" ]]; then
       shift
       RENDER_URL="${RENDER_API_URL:-https://career-guidance-api-txmh.onrender.com}"
-      "${PY[@]}" -m scripts.demo_drift --api "$RENDER_URL" --allow-remote --samples 1350 --workers 6 \
+      "${PY[@]}" -m scripts.demo_drift --api "$RENDER_URL" --allow-remote --samples 200 --workers 8 \
         --prometheus "http://127.0.0.1:${PROM_PORT}" "$@"
     else
       "${PY[@]}" -m scripts.demo_drift --api "http://127.0.0.1:${API_PORT}" \

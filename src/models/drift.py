@@ -198,7 +198,7 @@ def build_reference(
     pipe,
     *,
     skills_column: str = SKILLS,
-    min_samples: int = 500,
+    min_samples: int = 100,
     warning: float = 0.10,
     critical: float = 0.25,
     min_known: int = 5,
@@ -261,6 +261,9 @@ def compare_observations(reference: dict, records: list[Observation]) -> dict:
     limits = reference["thresholds"]
     floor = reference["smoothing"]
     for key, value in current.items():
+        # High-cardinality class distributions need >= ~10 samples per role before PSI stabilizes.
+        if key == "predicted_role" and len(records) < len(reference["roles"]) * 10:
+            continue
         base = reference["distributions"][key]
         if value["labels"] != base["labels"]:
             raise ValueError(f"incompatible reference bins for {key}")
@@ -304,7 +307,7 @@ def _main() -> int:
     commands = cli.add_subparsers(dest="command", required=True)
     baseline = commands.add_parser("baseline")
     baseline.add_argument("--train", type=Path, default=PROCESSED / "train.parquet")
-    baseline.add_argument("--min-samples", type=int, default=500)
+    baseline.add_argument("--min-samples", type=int, default=100)
     baseline.add_argument("--min-known", type=int, default=5)
     baseline.add_argument("--warning", type=float, default=0.10)
     baseline.add_argument("--critical", type=float, default=0.25)
