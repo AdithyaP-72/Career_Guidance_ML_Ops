@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 import time
 import urllib.error
@@ -16,7 +17,11 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from src.serving.phase3_evidence import evidence_metrics
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from src.serving.phase3_evidence import evidence_metrics  # noqa: E402
 
 ALERT_NAME = os.environ.get("TARGET_ALERT", "CareerDataDriftCritical")
 COOLDOWN = float(os.environ.get("ALERT_COOLDOWN_SECONDS", "300"))
