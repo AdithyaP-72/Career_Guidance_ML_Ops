@@ -19,3 +19,9 @@ scrape_configs:
       credentials_file: /run/phase3/monitoring_token
     static_configs:
       - targets: ['career-guidance-api-txmh.onrender.com']
+
+  - job_name: career-evidence
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['alert-bridge:9095']

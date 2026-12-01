@@ -5,6 +5,7 @@ import math
 import os
 import subprocess
 import sys
+import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -19,6 +20,7 @@ import requests
 from src.utils import PROCESSED, REPORTS, ROOT, write_json
 
 DRIFT_ALERTS = {"warning": "CareerDataDriftWarning", "critical": "CareerDataDriftCritical"}
+_TLS = threading.local()
 
 
 def loopback(value: str, *, allow_remote: bool = False) -> str:
@@ -39,8 +41,11 @@ def predict(api: str, item: tuple) -> dict:
     if years is not None:
         years = min(60.0, max(0.0, years)) if math.isfinite(years) else None
     payload = {"skills": [str(s)[:100] for s in skills[:60]], "experience_years": years, "top_k": 3}
+    session = getattr(_TLS, "session", None)
+    if session is None:
+        session = _TLS.session = requests.Session()
     started = time.perf_counter()
-    response = requests.post(api + "/predict", json=payload, timeout=20, allow_redirects=False)
+    response = session.post(api + "/predict", json=payload, timeout=20, allow_redirects=False)
     latency = (time.perf_counter() - started) * 1000
     if response.status_code == 429:
         raise RuntimeError("API replay exceeded the rate limit. Wait one minute or reduce --samples.")

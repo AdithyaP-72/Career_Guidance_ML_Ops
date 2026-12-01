@@ -91,3 +91,38 @@ def test_demo_drift_loopback_and_remote_validation(allow_remote, url, ok):
     else:
         with pytest.raises(argparse.ArgumentTypeError):
             loopback(url, allow_remote=allow_remote)
+
+
+def test_alert_bridge_serves_evidence_metrics(tmp_path, monkeypatch):
+    import json
+    import threading
+    from http.server import ThreadingHTTPServer
+    from urllib.request import urlopen
+
+    from scripts import alert_bridge
+
+    (tmp_path / "retraining").mkdir()
+    (tmp_path / "retraining" / "latest.json").write_text(
+        json.dumps(
+            {
+                "decision": "hold_champion",
+                "audit": [{"action": "promoted", "approved_by": "Reviewer", "at": "2026-01-01T00:00:00Z"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(alert_bridge, "EVIDENCE_DIR", tmp_path)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), alert_bridge.Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with urlopen(f"http://127.0.0.1:{server.server_address[1]}/metrics", timeout=5) as resp:
+            assert resp.status == 200
+            body = resp.read().decode("utf-8")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert 'decision="hold_champion"' in body
+    assert 'action="promoted",approved_by="Reviewer"' in body

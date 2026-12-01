@@ -57,7 +57,7 @@ def evidence_metrics(directory: Path) -> str:
                 algorithm=model.get("algorithm") or "unknown",
             )
 
-    training = _read(directory / "retraining" / "latest.json")
+    training = _read(directory / "retraining" / "latest.json") or _read(directory.parent / "retraining_review.json")
     if training:
         timestamp(training.get("completed_at") or training.get("updated_at"), "synthetic_retraining")
         emit(
@@ -86,7 +86,9 @@ def evidence_metrics(directory: Path) -> str:
                 )
         for name, check in list((training.get("comparison_checks") or {}).items())[:32]:
             emit("quality_pass", int(check.get("passed") is True), check=name, source="synthetic_comparison")
-        for i, action in enumerate((training.get("audit") or [])[-12:]):
+        render_audit = _read(directory / "render_audit.json").get("audit") or []
+        audit_events = render_audit if render_audit else (training.get("audit") or [])
+        for i, action in enumerate(audit_events[-12:]):
             try:
                 recorded_at = datetime.fromisoformat(action.get("at", "")).timestamp()
             except (TypeError, ValueError, OSError):

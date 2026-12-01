@@ -69,9 +69,11 @@ services:
       GITHUB_DISPATCH_TOKEN_FILE: /run/phase3/github_dispatch_token
       GITHUB_DISPATCH_TOKEN: ${GITHUB_DISPATCH_TOKEN:-}
       GITHUB_REPO: ${GITHUB_REPO:-AdithyaP-72/Career_Guidance_ML_Ops}
+      PHASE3_EVIDENCE_DIR: /app/reports/phase3
     volumes:
       - ./scripts/alert_bridge.py:/app/scripts/alert_bridge.py:ro
       - ./.phase3/secrets:/run/phase3:ro
+      - ./reports:/app/reports:ro
     ports:
       - '127.0.0.1:${PHASE3_BRIDGE_PORT:-9095}:9095'
     healthcheck:

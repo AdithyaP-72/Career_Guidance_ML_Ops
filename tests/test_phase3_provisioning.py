@@ -60,3 +60,42 @@ def test_evidence_exports_known_fields_without_leaking_other_report_content(tmp_
     assert 'action="rolled_back",approved_by="Demo reviewer"' in metrics
     assert 'career_phase3_replay_score{window="synthetic_2026_demo",metric="max_psi"} 0.63' in metrics
     assert "secret-do-not-export" not in metrics
+
+
+def test_evidence_falls_back_to_retraining_review_and_prefers_render_audit(tmp_path):
+    import json
+
+    from src.serving.phase3_evidence import evidence_metrics
+
+    phase3_dir = tmp_path / "phase3"
+    phase3_dir.mkdir()
+    (tmp_path / "retraining_review.json").write_text(
+        json.dumps(
+            {
+                "decision": "hold_champion",
+                "status": "completed",
+                "challenger": {"metrics": {"real_2025": {"top3": 0.91}}},
+                "audit": [{"action": "rolled_back", "approved_by": "CI bot", "at": "2026-01-01T00:00:00Z"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (phase3_dir / "render_audit.json").write_text(
+        json.dumps(
+            {
+                "audit": [
+                    {
+                        "action": "promoted",
+                        "approved_by": "Lead reviewer",
+                        "at": "2026-01-02T00:00:00Z",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    metrics = evidence_metrics(phase3_dir)
+    assert 'decision="hold_champion"' in metrics
+    assert 'action="promoted",approved_by="Lead reviewer"' in metrics
+    assert 'approved_by="CI bot"' not in metrics
