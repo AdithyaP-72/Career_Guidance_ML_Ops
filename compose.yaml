@@ -66,12 +66,14 @@ services:
         GIT_SHA: ${PHASE3_GIT_SHA:-local-phase3}
     command: ["python", "/app/scripts/alert_bridge.py"]
     environment:
+      PYTHONPATH: /app
       GITHUB_DISPATCH_TOKEN_FILE: /run/phase3/github_dispatch_token
       GITHUB_DISPATCH_TOKEN: ${GITHUB_DISPATCH_TOKEN:-}
       GITHUB_REPO: ${GITHUB_REPO:-AdithyaP-72/Career_Guidance_ML_Ops}
       PHASE3_EVIDENCE_DIR: /app/reports/phase3
     volumes:
       - ./scripts/alert_bridge.py:/app/scripts/alert_bridge.py:ro
+      - ./src/serving/phase3_evidence.py:/app/src/serving/phase3_evidence.py:ro
       - ./.phase3/secrets:/run/phase3:ro
       - ./reports:/app/reports:ro
     ports:
